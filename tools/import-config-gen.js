@@ -52,6 +52,8 @@ async function downloadAll() {
     ['Configuration-generation-tool.html', 'config-gen.html'],
     ['../static/css/mdvr-config.min.css', 'mdvr-config.min.css'],
     ['../static/js/mdvr-config.min.js', 'mdvr-config.min.js'],
+    // V1.81 后上游新增品牌 logo；本站内嵌为 data URI 避免外链依赖
+    ['../static/images/tool-logo.png', 'tool-logo.png'],
   ];
   for (const [remote, local] of jobs) {
     await get(`${BASE}/${remote}`, path.join(TMP, local));
@@ -66,7 +68,7 @@ async function downloadAll() {
   return TMP;
 }
 
-function adaptHtml(src) {
+function adaptHtml(src, dir) {
   let h = src.replace(/^\uFEFF/, '');
 
   // 1. title / meta
@@ -82,6 +84,12 @@ function adaptHtml(src) {
     /<script src="\.\.\/static\/js\/mdvr-config\.min\.js[^"]*"><\/script>/,
     '<script src="/tools/config-gen/js/mdvr-config.min.js?v=1"></script>'
   );
+  // 品牌 logo -> 内嵌 data URI（上游 2026-11 换用 128x128 新图，本站不依赖外链）
+  const logoPath = path.join(dir, 'tool-logo.png');
+  if (fs.existsSync(logoPath)) {
+    const dataUri = 'data:image/png;base64,' + fs.readFileSync(logoPath).toString('base64');
+    h = h.replace(/src="\.\.\/static\/images\/tool-logo\.png[^"]*"/, `src="${dataUri}"`);
+  }
   if (h.includes('../static/')) throw new Error('仍有未改写的 ../static/ 引用');
 
   // 2.5 二维码弹窗增强（亮码 + 分享）：把本站增强脚本挂回主脚本之后
@@ -126,7 +134,7 @@ function adaptHtml(src) {
   fs.mkdirSync(path.join(OUT, 'mdvrconfig'), { recursive: true });
 
   const html = fs.readFileSync(path.join(dir, 'config-gen.html'), 'utf8');
-  fs.writeFileSync(path.join(OUT, 'index.html'), adaptHtml(html), 'utf8');
+  fs.writeFileSync(path.join(OUT, 'index.html'), adaptHtml(html, dir), 'utf8');
   fs.copyFileSync(path.join(dir, 'mdvr-config.min.css'), path.join(OUT, 'css', 'mdvr-config.min.css'));
   fs.copyFileSync(path.join(dir, 'mdvr-config.min.js'), path.join(OUT, 'js', 'mdvr-config.min.js'));
   for (const f of fs.readdirSync(path.join(dir, 'mdvrconfig'))) {
