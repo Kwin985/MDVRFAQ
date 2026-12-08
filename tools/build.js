@@ -118,7 +118,7 @@ function renderFooter(lang) {
     <span class="footer-label">${esc(label)}</span>
     <nav class="footer-links" aria-label="${esc(label)}">${links}</nav>
     <span class="footer-label">${lang === 'en' ? 'Site' : '本站'}</span>
-    <nav class="footer-links" aria-label="${lang === 'en' ? 'Site' : '本站'}"><a href="${CONTACT.aboutUrl}">${lang === 'en' ? 'About' : '关于本站'}</a></nav>
+    <nav class="footer-links" aria-label="${lang === 'en' ? 'Site' : '本站'}"><a href="${CONTACT.aboutUrl}">${lang === 'en' ? 'About' : '关于本站'}</a><a href="${lang === 'en' ? '/guides/en/' : '/guides/'}">${lang === 'en' ? 'Guides' : '实战指南'}</a><a href="${lang === 'en' ? '/en/topics/platform/' : '/zh/topics/platform/'}">${lang === 'en' ? 'Topics' : '文档主题'}</a></nav>
   </div>
 </footer>`;
 }
@@ -126,6 +126,7 @@ function renderFooter(lang) {
 // ---------- 产品选型板块 (Products) ----------
 // 由 tools/products.js 通过依赖注入提供渲染与媒体收集逻辑
 const createProducts = require('./products');
+const GUIDE_LIST = require('./guides');
 let PROD = createProducts({ esc, SITE_URL, SITE_NAME, renderHeaderNav, renderSidebarSections, renderContact, renderFooter, GA_TAG, CONTACT_EMAIL: CONTACT.email });
 function renderContact(lang) {
   const c = CONTACT[lang] || CONTACT.zh;
@@ -785,7 +786,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=9">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -829,7 +830,7 @@ function renderPage(page) {
     <div class="content-wrapper">
       ${breadcrumb}
       <article class="article">
-        <div class="article-content"><h1 class="page-title">${esc(page.title)}</h1>${htmlContent}${videoTranscript(page)}${relatedSection(page)}</div>
+        <div class="article-content"><h1 class="page-title">${esc(page.title)}</h1>${topicChip(page)}${htmlContent}${videoTranscript(page)}${relatedSection(page)}</div>
       </article>
       ${pageNav}
       ${renderContact(m.lang)}
@@ -851,6 +852,354 @@ function renderPage(page) {
 </body>
 </html>`;
   return html;
+}
+
+// ---------- 主题聚合（Topic hubs）----------
+// 上游分类碎片化（同一主题中英多种写法），归并为 8 个顶层主题，
+// 生成 /zh/topics/<slug>/ 与 /en/topics/<slug>/ 聚合页，强化内链与主题权重。
+const TOPICS = [
+  {
+    slug: 'platform', zh: '平台与注册', en: 'Platform & Registration',
+    zhDesc: '通天星 CMSV7、YH 平台的注册上线、账号与车辆管理，以及平台侧功能说明。',
+    enDesc: 'Server registration, accounts and vehicle management, and platform-side features for CMSV7 and YH.',
+    kw: /平台|注册|registration|cms\s*v7|platform|yh\s*platform/i,
+  },
+  {
+    slug: 'peripherals', zh: '外设与接口', en: 'Peripherals & Interfaces',
+    zhDesc: '串口外设、接口状态定义、接线安装等硬件对接与调试。',
+    enDesc: 'Serial peripherals, interface status definitions, wiring and hardware integration.',
+    kw: /串口|接口状态|接线|serial|interface\s*status|wiring/i,
+  },
+  {
+    slug: 'device-config', zh: '设备配置与工具', en: 'Device Configuration & Tools',
+    zhDesc: 'WEB 配置、基本参数、配置工具、参数指令、升级与导入。',
+    enDesc: 'WEB configuration, base parameters, configuration tools, parameter commands, upgrade and import.',
+    kw: /web\s*配置|web\s*configuration|基本配置|basic\s*configuration|配置工具|configuration\s*tool|参数指令|parameter\s*command|升级|upgrade/i,
+  },
+  {
+    slug: 'alarm-ai', zh: '报警与 AI', en: 'Alarm & AI',
+    zhDesc: '报警功能配置，以及 AI / DSM / BSD 等智能识别功能的开启与调参。',
+    enDesc: 'Alarm configuration and AI features such as DSM and BSD.',
+    kw: /报警|alarm|ai\s*功能|ai\s*function/i,
+  },
+  {
+    slug: 'recording', zh: '录像与编码', en: 'Recording & Encoding',
+    zhDesc: '录像计划、编码参数、码流与存储相关设置。',
+    enDesc: 'Recording schedules, encoding parameters, streams and storage.',
+    kw: /录像|编码|video\s*coding|recording|encoding/i,
+  },
+  {
+    slug: 'network', zh: '网络与通信', en: 'Network & Connectivity',
+    zhDesc: '有线/无线网络、拨号与平台连接相关配置。',
+    enDesc: 'Wired and wireless networking, dial-up and server connectivity.',
+    kw: /网络|network/i,
+  },
+  {
+    slug: 'maintenance', zh: '维护与故障排查', en: 'Maintenance & Troubleshooting',
+    zhDesc: '日常维护、常见问题处理与故障定位思路。',
+    enDesc: 'Routine maintenance, common issues and troubleshooting.',
+    kw: /维护|常见问题|maintenance|common\s*issues|troubleshoot/i,
+  },
+  {
+    slug: 'knowledge', zh: '行业科普与下载', en: 'Knowledge & Downloads',
+    zhDesc: '行业基础知识、术语科普、资料下载与功能定制说明。',
+    enDesc: 'Industry basics, terminology, downloads and customization notes.',
+    kw: /科普|下载|定制|industry\s*science|popular\s*science|download|customization/i,
+  },
+];
+
+function topicOf(page) {
+  const cat = String(page.cat_name || '');
+  for (const t of TOPICS) if (t.kw.test(cat)) return t;
+  return TOPICS[TOPICS.length - 1];
+}
+
+function topicChip(page) {
+  if (page.section !== 'zh_docs' && page.section !== 'en_docs') return '';
+  const lang = SECTION_META[page.section].lang;
+  const t = topicOf(page);
+  const base = lang === 'zh' ? '/zh/topics/' : '/en/topics/';
+  return `<a class="topic-chip" href="${base + t.slug}/">${lang === 'zh' ? '主题' : 'Topic'} · ${esc(lang === 'zh' ? t.zh : t.en)}</a>`;
+}
+
+function topicItems(t, lang) {
+  const sec = lang === 'zh' ? 'zh_docs' : 'en_docs';
+  return Object.keys(pages).map((k) => pages[k])
+    .filter((p) => p.section === sec && topicOf(p).slug === t.slug);
+}
+
+function renderTopic(t, lang) {
+  const isZh = lang === 'zh';
+  const base = isZh ? '/zh/topics/' : '/en/topics/';
+  const other = isZh ? 'en' : 'zh';
+  const name = isZh ? t.zh : t.en;
+  const desc = isZh ? t.zhDesc : t.enDesc;
+  const canonical = SITE_URL + base + t.slug + '/';
+  const items = topicItems(t, lang);
+
+  const groups = {};
+  items.forEach((p) => { const k = p.cat_name || (isZh ? '其他' : 'Other'); (groups[k] = groups[k] || []).push(p); });
+  const groupHtml = Object.keys(groups).sort((a, b) => a.localeCompare(b, isZh ? 'zh' : 'en')).map((k) => {
+    const list = groups[k].sort((a, b) => String(a.title).localeCompare(String(b.title), isZh ? 'zh' : 'en'));
+    return `<section class="topic-group"><h2>${esc(k)}</h2><div class="topic-list">${list.map((p) =>
+      `<a class="topic-item" href="${esc(pageUrl(p.section, p.id))}"><span class="topic-item-title">${esc(p.title)}</span><span class="topic-item-desc">${esc(makeDesc(p.content).slice(0, 110))}</span></a>`).join('')}</div></section>`;
+  }).join('');
+
+  const others = TOPICS.filter((x) => x.slug !== t.slug)
+    .map((x) => `<a class="topic-chip" href="${base + x.slug}/">${esc(isZh ? x.zh : x.en)}</a>`).join('');
+
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'CollectionPage',
+      name: name, description: desc, url: canonical,
+      inLanguage: isZh ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL + '/' },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.slice(0, 60).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + pageUrl(p.section, p.id), name: p.title })),
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: isZh ? '使用指南' : 'Guides', item: SITE_URL + (isZh ? '/zh/' : '/en/') },
+        { '@type': 'ListItem', position: 2, name, item: canonical },
+      ],
+    },
+  ];
+
+  return `<!DOCTYPE html>
+<html lang="${isZh ? 'zh-CN' : 'en'}" data-theme="light">
+<head>
+  ${GA_TAG}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>${esc(name)} - MDVR 文档主题 - ${SITE_NAME}</title>
+  <meta name="description" content="${esc(desc)}">
+  <link rel="canonical" href="${esc(canonical)}">
+  <link rel="alternate" hreflang="${isZh ? 'zh-CN' : 'en'}" href="${esc(canonical)}">
+  <link rel="alternate" hreflang="${isZh ? 'en' : 'zh-CN'}" href="${esc(SITE_URL + '/' + other + '/topics/' + t.slug + '/')}">
+  <link rel="alternate" hreflang="x-default" href="${esc(canonical)}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${esc(name)} - ${SITE_NAME}">
+  <meta property="og:description" content="${esc(desc)}">
+  <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
+  ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
+</head>
+<body class="topic-page">
+  <header class="header">
+    <div class="header-left">
+      <a href="/" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="18" x2="12" y2="20"/></svg>
+        <span class="logo-text">${SITE_NAME}</span>
+      </a>
+    </div>
+    <nav class="header-nav" id="headerNav">${renderHeaderNav(null, lang)}</nav>
+    <div class="header-right">
+      <a class="lang-btn" href="/${other}/topics/${t.slug}/" title="switch language">${isZh ? 'EN' : '中文'}</a>
+      <button class="theme-btn" title="theme" onclick="var d=document.documentElement,t=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="content-wrapper">
+      <nav class="breadcrumb" aria-label="breadcrumb">
+        <a href="/">${SITE_NAME}</a><span class="separator">/</span>
+        <span>${isZh ? '文档主题' : 'Topics'}</span><span class="separator">/</span>
+        <span class="current">${esc(name)}</span>
+      </nav>
+      <article class="article">
+        <div class="article-content">
+          <h1 class="page-title">${esc(name)}</h1>
+          <p class="topic-intro">${esc(desc)}</p>
+          <p class="topic-count">${items.length} ${isZh ? '篇文档' : 'articles'}</p>
+          ${groupHtml}
+          <section class="topic-others">
+            <h2>${isZh ? '其他主题' : 'Other topics'}</h2>
+            <div class="topic-chips">${others}</div>
+          </section>
+        </div>
+      </article>
+      ${renderContact(lang)}
+    </div>
+  </main>
+
+  ${renderFooter(lang)}
+</body>
+</html>`;
+}
+
+// ---------- 指南栏目（Guides）----------
+const GUIDE_TOPIC = {
+  'mdvr-not-recording': 'recording',
+  'mdvr-offline': 'platform',
+  'mdvr-selection': 'device-config',
+  'mdvr-config-workflow': 'device-config',
+  'mdvr-gps-drift': 'platform',
+};
+const TOPIC_BY_SLUG = (s) => TOPICS.find((t) => t.slug === s) || TOPICS[TOPICS.length - 1];
+
+function editorialShell(o) {
+  const isZh = o.lang === 'zh';
+  const other = isZh ? 'en' : 'zh';
+  return `<!DOCTYPE html>
+<html lang="${isZh ? 'zh-CN' : 'en'}" data-theme="light">
+<head>
+  ${GA_TAG}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>${esc(o.title)} - ${SITE_NAME}</title>
+  <meta name="description" content="${esc(o.desc)}">
+  <link rel="canonical" href="${esc(o.canonical)}">
+  <link rel="alternate" hreflang="${isZh ? 'zh-CN' : 'en'}" href="${esc(o.canonical)}">
+  <link rel="alternate" hreflang="${isZh ? 'en' : 'zh-CN'}" href="${esc(o.altHref)}">
+  <link rel="alternate" hreflang="x-default" href="${esc(o.altHref)}">
+  <meta property="og:type" content="${o.ogType || 'article'}">
+  <meta property="og:title" content="${esc(o.title)} - ${SITE_NAME}">
+  <meta property="og:description" content="${esc(o.desc)}">
+  <meta property="og:url" content="${esc(o.canonical)}">
+  <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
+  ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
+</head>
+<body class="topic-page guide-page">
+  <header class="header">
+    <div class="header-left">
+      <a href="/" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="18" x2="12" y2="20"/></svg>
+        <span class="logo-text">${SITE_NAME}</span>
+      </a>
+    </div>
+    <nav class="header-nav" id="headerNav">${renderHeaderNav(null, o.lang)}</nav>
+    <div class="header-right">
+      <a class="lang-btn" href="${esc(o.langHref || ('/' + other + '/guides/'))}" title="switch language">${isZh ? 'EN' : '中文'}</a>
+      <button class="theme-btn" title="theme" onclick="var d=document.documentElement,t=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',t);try{localStorage.setItem('theme',t)}catch(e){}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="main-content">
+    <div class="content-wrapper">
+      <nav class="breadcrumb" aria-label="breadcrumb">
+        <a href="/">${SITE_NAME}</a><span class="separator">/</span>
+        <a href="${isZh ? '/guides/' : '/guides/en/'}">${isZh ? '使用指南' : 'Guides'}</a><span class="separator">/</span>
+        <span class="current">${esc(o.crumb)}</span>
+      </nav>
+      <article class="article"><div class="article-content">${o.body}</div></article>
+      ${renderContact(o.lang)}
+    </div>
+  </main>
+  ${renderFooter(o.lang)}
+</body>
+</html>`;
+}
+
+function renderGuideIndex(lang) {
+  const isZh = lang === 'zh';
+  const base = isZh ? '/guides/' : '/guides/en/';
+  const canonical = SITE_URL + base;
+  const items = GUIDE_LIST.filter((g) => !g.draft);
+  const cards = items.map((g) => {
+    const d = g[lang];
+    return `<a class="topic-item guide-card" href="${base}${g.slug}/">
+      <span class="topic-item-title">${esc(d.title)}</span>
+      <span class="topic-item-desc">${esc(d.desc)}</span></a>`;
+  }).join('');
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'CollectionPage',
+      name: isZh ? 'MDVR 实战指南' : 'MDVR Field Guides',
+      description: isZh ? '面向车载录像机安装、配置与故障排查的实战指南。' : 'Practical guides for installing, configuring and troubleshooting mobile DVRs.',
+      url: canonical, inLanguage: isZh ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL + '/' },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: items.length,
+      itemListElement: items.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + base + g.slug + '/', name: g[lang].title })),
+    },
+  ];
+  const body = `<h1 class="page-title">${isZh ? 'MDVR 实战指南' : 'MDVR Field Guides'}</h1>
+    <p class="topic-intro">${isZh ? '把常见故障、选型与配置流程整理成可执行的步骤，配合站内文档与在线工具使用。' : 'Common failures, selection and configuration workflows turned into executable steps, cross-linked with the documentation and online tools.'}</p>
+    <p class="topic-count">${items.length} ${isZh ? '篇' : 'articles'}</p>
+    <div class="topic-list">${cards}</div>`;
+  return editorialShell({
+    lang, title: isZh ? 'MDVR 实战指南' : 'MDVR Field Guides',
+    desc: isZh ? '车载录像机安装、配置、故障排查的实战指南。' : 'Practical guides for mobile DVR installation, configuration and troubleshooting.',
+    canonical, altHref: SITE_URL + (isZh ? '/guides/en/' : '/guides/'),
+    langHref: isZh ? '/guides/en/' : '/guides/', crumb: isZh ? '全部指南' : 'All guides',
+    ogType: 'website', body, ld,
+  });
+}
+
+function renderGuide(g, lang) {
+  const isZh = lang === 'zh';
+  const d = g[lang];
+  const base = isZh ? '/guides/' : '/guides/en/';
+  const canonical = SITE_URL + base + g.slug + '/';
+  const altHref = SITE_URL + (isZh ? '/guides/en/' : '/guides/') + g.slug + '/';
+  const topic = TOPIC_BY_SLUG(GUIDE_TOPIC[g.slug]);
+  const topicHref = (isZh ? '/zh/topics/' : '/en/topics/') + topic.slug + '/';
+  const toolHref = isZh ? '/tools/config-gen/' : '/tools/config-gen/en/';
+  const faq = d.faq || [];
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'Article',
+      headline: d.title, description: d.desc, inLanguage: isZh ? 'zh-CN' : 'en',
+      datePublished: g.date, dateModified: g.date,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+      author: { '@type': 'Person', name: CONTACT.author, email: CONTACT.email, url: SITE_URL + CONTACT.aboutUrl },
+      publisher: {
+        '@type': 'Organization', name: SITE_NAME,
+        logo: { '@type': 'ImageObject', url: SITE_URL + '/assets/og-cover.png' },
+      },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: isZh ? '使用指南' : 'Guides', item: SITE_URL + base },
+        { '@type': 'ListItem', position: 2, name: d.title, item: canonical },
+      ],
+    },
+  ];
+  if (faq.length) {
+    ld.push({
+      '@context': 'https://schema.org', '@type': 'FAQPage',
+      mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    });
+  }
+  const tldr = `<div class="guide-tldr"><strong>${isZh ? '结论先行' : 'Key takeaways'}</strong><ul>${d.tldr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  const faqHtml = faq.length
+    ? `<section class="guide-faq"><h2>${isZh ? '常见问题' : 'FAQ'}</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`
+    : '';
+  const related = `<section class="guide-related"><h2>${isZh ? '相关阅读' : 'Related'}</h2>
+    <div class="topic-chips">
+      <a class="topic-chip" href="${topicHref}">${isZh ? '主题' : 'Topic'} · ${esc(isZh ? topic.zh : topic.en)}</a>
+      <a class="topic-chip" href="${toolHref}">${isZh ? '配置参数生成工具' : 'Config generator'}</a>
+      <a class="topic-chip" href="${isZh ? '/products/zh/' : '/products/en/'}">${isZh ? '产品选型' : 'Product selection'}</a>
+    </div></section>`;
+  const body = `<h1 class="page-title">${esc(d.title)}</h1>
+    <p class="topic-meta">${isZh ? '更新于' : 'Updated'} ${esc(g.date)}</p>
+    ${tldr}
+    ${marked.parse(d.body || '')}
+    ${faqHtml}
+    ${related}`;
+  return editorialShell({
+    lang, title: d.title, desc: d.desc, canonical, altHref,
+    langHref: altHref.replace(SITE_URL, ''), crumb: d.title, body, ld,
+  });
 }
 
 // ---------- 落地页 ----------
@@ -880,7 +1229,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=9">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -997,7 +1346,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=9">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1072,7 +1421,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=9">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1145,6 +1494,28 @@ for (const id in pages) {
   writeFile(url + 'index.html', renderPage(p));
   count++;
 }
+
+// 主题聚合页（8 主题 × 中英）
+let topicCount = 0;
+for (const t of TOPICS) {
+  for (const lang of ['zh', 'en']) {
+    writeFile(lang + '/topics/' + t.slug + '/index.html', renderTopic(t, lang));
+    topicCount++;
+  }
+}
+console.log(`✅ 文档主题: ${topicCount} 个聚合页 -> dist/{zh,en}/topics/`);
+
+// 指南栏目（索引 + 已发布文章）
+writeFile('guides/index.html', renderGuideIndex('zh'));
+writeFile('guides/en/index.html', renderGuideIndex('en'));
+let guideCount = 2;
+for (const g of GUIDE_LIST) {
+  if (g.draft) continue;
+  writeFile('guides/' + g.slug + '/index.html', renderGuide(g, 'zh'));
+  writeFile('guides/en/' + g.slug + '/index.html', renderGuide(g, 'en'));
+  guideCount += 2;
+}
+console.log(`✅ 实战指南: ${guideCount} 个页面 -> dist/guides/`);
 
 // ---------- 产品选型板块 (Products) ----------
 // 清理旧 /accessories 产物（已由 _redirects 永久 301 到 /products）
@@ -1241,6 +1612,21 @@ for (const b of PROD.KITS) urls.push({ loc: SITE_URL + '/products/bundle/' + b.i
 // 在线工具（静态页，由 assets/ext-tools/ 同步）
 urls.push({ loc: SITE_URL + '/tools/', pri: '0.7', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/en/', pri: '0.6', freq: 'monthly' });
+
+// 文档主题聚合页
+for (const t of TOPICS) {
+  urls.push({ loc: SITE_URL + '/zh/topics/' + t.slug + '/', pri: '0.7', freq: 'weekly' });
+  urls.push({ loc: SITE_URL + '/en/topics/' + t.slug + '/', pri: '0.7', freq: 'weekly' });
+}
+
+// 指南栏目
+urls.push({ loc: SITE_URL + '/guides/', pri: '0.7', freq: 'weekly' });
+urls.push({ loc: SITE_URL + '/guides/en/', pri: '0.7', freq: 'weekly' });
+for (const g of GUIDE_LIST) {
+  if (g.draft) continue;
+  urls.push({ loc: SITE_URL + '/guides/' + g.slug + '/', pri: '0.7', freq: 'monthly' });
+  urls.push({ loc: SITE_URL + '/guides/en/' + g.slug + '/', pri: '0.7', freq: 'monthly' });
+}
 urls.push({ loc: SITE_URL + '/tools/config-gen/', pri: '0.7', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/config-gen/en/', pri: '0.6', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/config-gen/en/reference/', pri: '0.5', freq: 'monthly' });
@@ -1439,6 +1825,17 @@ for (const s in SECTION_META) {
   });
   llm += '\n';
 }
+llm += `## Guides (实战指南)\n`;
+llm += `- 中文指南: ${SITE_URL}/guides/\n`;
+llm += `- English Guides: ${SITE_URL}/guides/en/\n`;
+for (const g of GUIDE_LIST) {
+  if (g.draft) continue;
+  llm += `- [${g.zh.title}](${SITE_URL}/guides/${g.slug}/) / [${g.en.title}](${SITE_URL}/guides/en/${g.slug}/)\n`;
+}
+llm += `\n## Topics (文档主题)\n`;
+for (const t of TOPICS) llm += `- [${t.zh}](${SITE_URL}/zh/topics/${t.slug}/) / [${t.en}](${SITE_URL}/en/topics/${t.slug}/)\n`;
+llm += '\n';
+
 llm += `## Products (产品选型)\n`;
 llm += `- Products Home (EN): ${SITE_URL}/products/en/\n`;
 llm += `- 产品选型首页 (ZH): ${SITE_URL}/products/zh/\n`;

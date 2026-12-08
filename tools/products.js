@@ -212,6 +212,50 @@ module.exports = function createProducts(deps) {
     </a>`;
   }
 
+  /* ---------------- 结构化数据 ---------------- */
+  // 产品页定位是「帮助中心里的选型参考」，只标注实体属性（名称/型号/规格/图片），
+  // 不声明 offers、价格、库存，避免被当成电商商品页。
+  const absUrl = (u) => (/^https?:/i.test(u) ? u : SITE_URL + (String(u).startsWith('/') ? u : '/' + u));
+  const absMedia = (rel) => absUrl(mediaUrl(rel));
+
+  function productLd(it, canonical) {
+    const img = [];
+    (it.cover ? [it.cover] : []).concat(it.gallery || []).forEach((g) => {
+      const u = absMedia(g);
+      if (u && !img.includes(u)) img.push(u);
+    });
+    const o = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: it.name + (it.modelCode ? ' ' + it.modelCode : ''),
+      description: it.summary || `${typeLabel(it.type, it.lang)} ${it.name}`,
+      url: canonical,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+      category: typeLabel(it.type, it.lang),
+      inLanguage: it.lang === 'zh' ? 'zh-CN' : 'en',
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+    };
+    if (img.length) o.image = img;
+    if (it.modelCode) { o.mpn = it.modelCode; o.sku = it.modelCode; }
+    const props = (it.keySpecs || []).slice(0, 12)
+      .filter((s) => s && s.k && s.v)
+      .map((s) => ({ '@type': 'PropertyValue', name: String(s.k), value: String(s.v) }));
+    if (props.length) o.additionalProperty = props;
+    return o;
+  }
+
+  function breadcrumbLd(trail) {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: trail.map((t, i) => {
+        const o = { '@type': 'ListItem', position: i + 1, name: t.label };
+        if (t.href) o.item = absUrl(t.href);
+        return o;
+      }),
+    };
+  }
+
   /* ---------------- 页面外壳 ---------------- */
   function shell(o) {
     const lang = o.lang || 'zh';
@@ -244,7 +288,7 @@ ${alts.map(a => '  <meta property="og:locale:alternate" content="' + (a.lang ===
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${esc(SITE_URL)}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=9">
+  <link rel="stylesheet" href="/assets/css/style.css?v=10">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${o.jsonld ? `<script type="application/ld+json">${o.jsonld}</script>` : ''}
 </head>
@@ -420,13 +464,24 @@ ${alts.map(a => '  <meta property="og:locale:alternate" content="' + (a.lang ===
     </section>` : ''}`;
 
     const other = lang === 'zh' ? 'en' : 'zh';
+    const canonical = lang === 'zh' ? BASE + '/zh/' : BASE + '/en/';
+    const trail = [{ label: L.section }];
+    const jsonld = JSON.stringify([
+      {
+        '@context': 'https://schema.org', '@type': 'CollectionPage',
+        name: L.heroTitle, description: L.heroSub, url: SITE_URL + canonical,
+        inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL + '/' },
+      },
+      breadcrumbLd(trail),
+    ]);
     return shell({
       lang, title: L.heroTitle, desc: L.heroSub,
-      active: 'landing', canonical: lang === 'zh' ? BASE + '/zh/' : BASE + '/en/',
+      active: 'landing', canonical, jsonld,
       alternates: [{ lang: other, href: other === 'en' ? '/en/' : '/zh/' }],
       xDefault: '/en/',
       bodyClass: 'pd-landing',
-      breadcrumb: breadcrumb([{ label: L.section }]),
+      breadcrumb: breadcrumb(trail),
       content,
     });
   }
@@ -546,11 +601,17 @@ ${alts.map(a => '  <meta property="og:locale:alternate" content="' + (a.lang ===
     const desc = single ? typePlural(type, lang) + ' — ' + L.byTypeSub : L.byTypeSub;
     const canonical = single ? catUrl(lang, type) : BASE + '/' + lang + '/';
     const other = lang === 'zh' ? 'en' : 'zh';
-    const jsonld = JSON.stringify({
-      '@context': 'https://schema.org', '@type': 'ItemList',
-      numberOfItems: list.length,
-      itemListElement: list.map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + BASE + '/item/' + it.id + '/', name: it.name })),
-    });
+    const trail = single
+      ? [{ label: L.section, href: BASE + '/' }, { label: typePlural(type, lang) }]
+      : [{ label: L.section, href: BASE + '/' }, { label: L.catalog }];
+    const jsonld = JSON.stringify([
+      {
+        '@context': 'https://schema.org', '@type': 'ItemList',
+        numberOfItems: list.length,
+        itemListElement: list.map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + BASE + '/item/' + it.id + '/', name: it.name })),
+      },
+      breadcrumbLd(trail),
+    ]);
     return shell({
       lang, title, desc,
       active: single ? 'cat-' + type + '-' + lang : 'catalog-' + lang,
@@ -558,9 +619,7 @@ ${alts.map(a => '  <meta property="og:locale:alternate" content="' + (a.lang ===
       alternates: single ? [{ lang: other, href: other === 'en' ? '/en/' + type + '/' : '/zh/' + type + '/' }] : [{ lang: other, href: other === 'en' ? '/en/' : '/zh/' }],
       xDefault: single ? '/en/' + type + '/' : '/en/',
       bodyClass: 'pd-catalog',
-      breadcrumb: breadcrumb(single
-        ? [{ label: L.section, href: BASE + '/' }, { label: typePlural(type, lang) }]
-        : [{ label: L.section, href: BASE + '/' }, { label: L.catalog }]),
+      breadcrumb: breadcrumb(trail),
       content,
     });
   }
@@ -679,16 +738,19 @@ ${alts.map(a => '  <meta property="og:locale:alternate" content="' + (a.lang ===
     })();
     </script>`;
 
+    const canonical = BASE + '/item/' + it.id + '/';
+    const trail = [
+      { label: L.section, href: BASE + '/' },
+      { label: typePlural(it.type, lang), href: catUrl(lang, it.type) },
+      { label: it.name },
+    ];
     return shell({
       lang, title: it.name + (it.modelCode ? ' ' + it.modelCode : ''),
       desc: it.summary || `${typeLabel(it.type, lang)} ${it.name}`,
-      active: it.id, canonical: BASE + '/item/' + it.id + '/',
+      active: it.id, canonical,
+      jsonld: JSON.stringify([productLd(it, SITE_URL + canonical), breadcrumbLd(trail)]),
       bodyClass: 'pd-item-page',
-      breadcrumb: breadcrumb([
-        { label: L.section, href: BASE + '/' },
-        { label: typePlural(it.type, lang), href: catUrl(lang, it.type) },
-        { label: it.name },
-      ]),
+      breadcrumb: breadcrumb(trail),
       content,
     });
   }
@@ -773,15 +835,30 @@ ${alts.map(a => '  <meta property="og:locale:alternate" content="' + (a.lang ===
       </section>
     </article>`;
 
+    const canonical = BASE + '/bundle/' + b.id + '/';
+    const trail = [
+      { label: L.section, href: BASE + '/' },
+      { label: L.kits, href: BASE + '/' },
+      { label: kitName(b, lang) },
+    ];
+    const kitLd = {
+      '@context': 'https://schema.org', '@type': 'Product',
+      name: kitName(b, lang), description: kitSummary(b, lang),
+      url: SITE_URL + canonical,
+      category: L.kits,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+      isRelatedTo: rows.filter((r) => !r.isHost).slice(0, 20).map((r) => ({
+        '@type': 'Product', name: r.it.name, url: SITE_URL + BASE + '/item/' + r.it.id + '/',
+      })),
+    };
+    if (host && host.cover) kitLd.image = [absMedia(host.cover)];
     return shell({
       lang, title: kitName(b, lang), desc: kitSummary(b, lang),
-      active: b.id, canonical: BASE + '/bundle/' + b.id + '/',
+      active: b.id, canonical,
+      jsonld: JSON.stringify([kitLd, breadcrumbLd(trail)]),
       bodyClass: 'pd-bundle-page',
-      breadcrumb: breadcrumb([
-        { label: L.section, href: BASE + '/' },
-        { label: L.kits, href: BASE + '/' },
-        { label: kitName(b, lang) },
-      ]),
+      breadcrumb: breadcrumb(trail),
       content,
     });
   }

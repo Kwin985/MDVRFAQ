@@ -1752,3 +1752,69 @@ body.sidebar-open {
 @media (max-width: 768px) {
   .article h1.page-title { font-size: 24px; }
 }
+
+/* ---------- 文档主题聚合页 ---------- */
+.topic-page .content-wrapper { max-width: 1020px; }
+.topic-chip {
+  display: inline-block;
+  margin: 4px 0 14px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-bg-tertiary);
+  color: var(--color-link);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+  line-height: 1.6;
+  text-decoration: none;
+}
+.topic-chip:hover { background: var(--color-primary-light); border-color: var(--color-primary); }
+.topic-intro { color: var(--color-text-secondary); font-size: 15px; line-height: 1.7; margin: 0 0 6px; }
+.topic-count { color: var(--color-text-light); font-size: 13px; margin: 0 0 26px; }
+.topic-group { margin: 0 0 28px; }
+.topic-group h2 {
+  font-size: 16px; margin: 0 0 10px; padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border); color: var(--color-text);
+}
+.topic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.topic-item {
+  display: block; padding: 12px 14px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-bg); text-decoration: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.topic-item:hover { border-color: var(--color-primary); box-shadow: 0 2px 10px var(--color-shadow); }
+.topic-item-title { display: block; font-size: 14px; font-weight: 600; color: var(--color-text); line-height: 1.45; margin-bottom: 4px; }
+.topic-item-desc {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12.5px; color: var(--color-text-light); line-height: 1.5;
+}
+.topic-others { margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--color-border); }
+.topic-others h2 { font-size: 15px; margin: 0 0 10px; color: var(--color-text); }
+.topic-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-chips .topic-chip { margin: 0; }
+@media (max-width: 640px) {
+  .topic-list { grid-template-columns: 1fr; }
+}
+
+/* ---------- 实战指南 ---------- */
+.guide-tldr {
+  background: var(--color-bg-tertiary);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin: 18px 0 24px;
+}
+.guide-tldr strong { display: block; margin-bottom: 6px; color: var(--color-text); font-size: 14px; }
+.guide-tldr ul { margin: 0; padding-left: 18px; }
+.guide-tldr li { font-size: 14px; line-height: 1.7; color: var(--color-text-secondary); margin: 2px 0; }
+.topic-meta { font-size: 12.5px; color: var(--color-text-light); margin: -6px 0 18px; }
+.guide-faq { margin-top: 32px; }
+.guide-faq details {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px; margin: 8px 0; background: var(--color-bg);
+}
+.guide-faq summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--color-text); }
+.guide-faq p { margin: 8px 0 0; font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; }
+.guide-related { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-border); }
+.guide-related h2 { font-size: 15px; margin: 0 0 10px; color: var(--color-text); }
