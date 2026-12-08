@@ -118,7 +118,7 @@ function renderFooter(lang) {
     <span class="footer-label">${esc(label)}</span>
     <nav class="footer-links" aria-label="${esc(label)}">${links}</nav>
     <span class="footer-label">${lang === 'en' ? 'Site' : '本站'}</span>
-    <nav class="footer-links" aria-label="${lang === 'en' ? 'Site' : '本站'}"><a href="${CONTACT.aboutUrl}">${lang === 'en' ? 'About' : '关于本站'}</a><a href="${lang === 'en' ? '/guides/en/' : '/guides/'}">${lang === 'en' ? 'Guides' : '实战指南'}</a><a href="${lang === 'en' ? '/en/topics/platform/' : '/zh/topics/platform/'}">${lang === 'en' ? 'Topics' : '文档主题'}</a></nav>
+    <nav class="footer-links" aria-label="${lang === 'en' ? 'Site' : '本站'}"><a href="${CONTACT.aboutUrl}">${lang === 'en' ? 'About' : '关于本站'}</a><a href="${lang === 'en' ? '/guides/en/' : '/guides/'}">${lang === 'en' ? 'Guides' : '实战指南'}</a><a href="${lang === 'en' ? '/en/topics/platform/' : '/zh/topics/platform/'}">${lang === 'en' ? 'Topics' : '文档主题'}</a><a href="${lang === 'en' ? '/downloads/en/' : '/downloads/'}">${lang === 'en' ? 'Downloads' : '软件下载'}</a></nav>
   </div>
 </footer>`;
 }
@@ -786,7 +786,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=12">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -989,7 +989,7 @@ function renderTopic(t, lang) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=12">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
 </head>
@@ -1071,7 +1071,7 @@ function editorialShell(o) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=12">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
 </head>
@@ -1308,6 +1308,112 @@ function renderTemplate(t, lang) {
   });
 }
 
+// ---------- 软件下载（Downloads）----------
+const DOWNLOAD_LIST = require('./downloads');
+const dlAbs = (u) => (/^https?:/i.test(u) ? u : SITE_URL + u);
+
+function renderDownloadIndex(lang) {
+  const isZh = lang === 'zh';
+  const base = isZh ? '/downloads/' : '/downloads/en/';
+  const canonical = SITE_URL + base;
+  const cards = DOWNLOAD_LIST.map((t) => {
+    const d = t[lang];
+    return `<a class="topic-item guide-card" href="${base}${t.slug}/">
+      <span class="topic-item-title">${esc(d.name)}</span>
+      <span class="topic-item-desc">${esc(d.tagline)}</span>
+      <span class="tpl-meta">v${esc(t.version)} · ${esc(t.size)} · ${esc(t.os)}</span></a>`;
+  }).join('');
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'CollectionPage',
+      name: isZh ? '软件下载' : 'Software Downloads',
+      description: isZh ? 'MDVR 局域网配置助手与桌面版配置生成器的官方下载。' : 'Official downloads for the MDVR LAN Assistant and the desktop config generator.',
+      url: canonical, inLanguage: isZh ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL + '/' },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: DOWNLOAD_LIST.length,
+      itemListElement: DOWNLOAD_LIST.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + base + t.slug + '/', name: t[lang].name })),
+    },
+  ];
+  const body = `<h1 class="page-title">${isZh ? '软件下载' : 'Software Downloads'}</h1>
+    <p class="topic-intro">${isZh ? '两个 Windows 工具：局域网内直接读写设备配置的 Assistant，以及可离线使用的桌面版参数生成器。都提供完整安装包与校验值。' : 'Two Windows tools: the Assistant for reading and writing device configuration on a LAN, and the desktop config generator for offline use. Both ship as full installers with checksums.'}</p>
+    <p class="topic-count">${DOWNLOAD_LIST.length} ${isZh ? '个工具' : 'tools'}</p>
+    <div class="topic-list">${cards}</div>
+    <section class="tpl-howto"><h2>${isZh ? '该选哪个' : 'Which one to use'}</h2>
+      <ul class="tpl-extras">
+        <li>${isZh ? '设备还没上平台、需要现场改配置：选 MDVR Assistant。' : 'Device not on the platform yet and you need to change settings on site: use MDVR Assistant.'}</li>
+        <li>${isZh ? '需要离线生成 config.xml 或二维码：选桌面版配置生成器。' : 'Need to generate config.xml or a QR code offline: use the desktop config generator.'}</li>
+        <li>${isZh ? '只是临时改几个参数：直接用网页版配置生成器，免安装。' : 'Only changing a few parameters: use the web generator, no install needed.'}</li>
+      </ul>
+    </section>`;
+  return editorialShell({
+    lang, title: isZh ? '软件下载' : 'Software Downloads',
+    desc: isZh ? 'MDVR Assistant 局域网配置助手与桌面版配置生成器下载。' : 'Download the MDVR LAN Assistant and the desktop config generator.',
+    canonical, altHref: SITE_URL + (isZh ? '/downloads/en/' : '/downloads/'),
+    langHref: isZh ? '/downloads/en/' : '/downloads/', crumb: isZh ? '全部软件' : 'All downloads',
+    ogType: 'website', body, ld,
+  });
+}
+
+function renderDownload(t, lang) {
+  const isZh = lang === 'zh';
+  const d = t[lang];
+  const base = isZh ? '/downloads/' : '/downloads/en/';
+  const canonical = SITE_URL + base + t.slug + '/';
+  const altHref = SITE_URL + (isZh ? '/downloads/en/' : '/downloads/') + t.slug + '/';
+  const href = dlAbs(t.url);
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'SoftwareApplication',
+      name: d.name, description: d.desc, applicationCategory: 'BusinessApplication',
+      operatingSystem: t.os, softwareVersion: t.version, fileSize: t.size,
+      downloadUrl: href, inLanguage: isZh ? 'zh-CN' : 'en', datePublished: t.date,
+      author: { '@type': 'Person', name: CONTACT.author, email: CONTACT.email, url: SITE_URL + CONTACT.aboutUrl },
+      publisher: { '@type': 'Organization', name: SITE_NAME, logo: { '@type': 'ImageObject', url: SITE_URL + '/assets/og-cover.png' } },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: isZh ? '软件下载' : 'Downloads', item: SITE_URL + base },
+        { '@type': 'ListItem', position: 2, name: d.name, item: canonical },
+      ],
+    },
+  ];
+  const feats = d.features.map((x) => `<li>${esc(x)}</li>`).join('');
+  const reqs = d.requirements.map((x) => `<li>${esc(x)}</li>`).join('');
+  const steps = d.steps.map((x) => `<li>${esc(x)}</li>`).join('');
+  const notes = d.notes.map((x) => `<li>${esc(x)}</li>`).join('');
+  const ext = t.external ? ' target="_blank" rel="noopener"' : ' download';
+  const body = `<h1 class="page-title">${esc(d.name)}</h1>
+    <p class="topic-meta">${isZh ? '版本' : 'Version'} ${esc(t.version)} · ${esc(t.size)} · ${esc(t.os)} · ${isZh ? '更新于' : 'Updated'} ${esc(t.date)}</p>
+    <p class="topic-intro">${esc(d.intro)}</p>
+    <div class="dl-hero">
+      <a class="dl-btn" href="${esc(href)}"${ext}>${isZh ? '下载 Windows 安装包' : 'Download Windows installer'}</a>
+      <div class="dl-facts">
+        <span>${isZh ? '版本' : 'Version'} ${esc(t.version)}</span>
+        <span>${esc(isZh ? t.size : t.sizeEn)}</span>
+        <span>${esc(t.os)}</span>
+      </div>
+      <div class="dl-sha">SHA256: <code>${esc(t.sha256)}</code></div>
+    </div>
+    <section class="tpl-sec"><h2>${isZh ? '功能' : 'Features'}</h2><ul class="tpl-extras">${feats}</ul></section>
+    <section class="tpl-sec"><h2>${isZh ? '系统要求' : 'Requirements'}</h2><ul class="tpl-extras">${reqs}</ul></section>
+    <section class="tpl-sec"><h2>${isZh ? '使用步骤' : 'Getting started'}</h2><ol class="dl-steps">${steps}</ol></section>
+    <section class="tpl-sec"><h2>${isZh ? '注意事项' : 'Notes'}</h2><ul class="tpl-extras">${notes}</ul></section>
+    <section class="tpl-sec"><h2>${isZh ? '相关' : 'Related'}</h2>
+      <div class="topic-chips">
+        <a class="topic-chip" href="${isZh ? '/tools/config-gen/' : '/tools/config-gen/en/'}">${isZh ? '网页版配置生成器' : 'Web config generator'}</a>
+        <a class="topic-chip" href="${isZh ? '/templates/' : '/templates/en/'}">${isZh ? '场景配置模板' : 'Scenario templates'}</a>
+        <a class="topic-chip" href="${isZh ? '/guides/' : '/guides/en/'}">${isZh ? '实战指南' : 'Field guides'}</a>
+      </div>
+    </section>`;
+  return editorialShell({
+    lang, title: d.name, desc: d.desc, canonical, altHref,
+    langHref: altHref.replace(SITE_URL, ''), crumb: d.name, body, ld,
+  });
+}
+
 // ---------- 落地页 ----------
 function renderLanding() {
   const zhDoc = firstPageOf('zh_docs'), enDoc = firstPageOf('en_docs');
@@ -1335,7 +1441,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=12">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1452,7 +1558,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=12">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1527,7 +1633,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/assets/css/style.css?v=12">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1633,6 +1739,17 @@ for (const t of TEMPLATE_LIST) {
   tplCount += 2;
 }
 console.log(`✅ 场景模板: ${tplCount} 个页面 -> dist/templates/`);
+
+// 软件下载
+writeFile('downloads/index.html', renderDownloadIndex('zh'));
+writeFile('downloads/en/index.html', renderDownloadIndex('en'));
+let dlCount = 2;
+for (const t of DOWNLOAD_LIST) {
+  writeFile('downloads/' + t.slug + '/index.html', renderDownload(t, 'zh'));
+  writeFile('downloads/en/' + t.slug + '/index.html', renderDownload(t, 'en'));
+  dlCount += 2;
+}
+console.log(`✅ 软件下载: ${dlCount} 个页面 -> dist/downloads/`);
 
 // ---------- 产品选型板块 (Products) ----------
 // 清理旧 /accessories 产物（已由 _redirects 永久 301 到 /products）
@@ -1758,6 +1875,14 @@ for (const t of TEMPLATE_LIST) {
   urls.push({ loc: SITE_URL + '/templates/' + t.slug + '/', pri: '0.7', freq: 'monthly' });
   urls.push({ loc: SITE_URL + '/templates/en/' + t.slug + '/', pri: '0.7', freq: 'monthly' });
 }
+
+// 软件下载
+urls.push({ loc: SITE_URL + '/downloads/', pri: '0.7', freq: 'monthly' });
+urls.push({ loc: SITE_URL + '/downloads/en/', pri: '0.7', freq: 'monthly' });
+for (const t of DOWNLOAD_LIST) {
+  urls.push({ loc: SITE_URL + '/downloads/' + t.slug + '/', pri: '0.7', freq: 'monthly' });
+  urls.push({ loc: SITE_URL + '/downloads/en/' + t.slug + '/', pri: '0.7', freq: 'monthly' });
+}
 urls.push({ loc: SITE_URL + '/tools/config-gen/', pri: '0.7', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/config-gen/en/', pri: '0.6', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/config-gen/en/reference/', pri: '0.5', freq: 'monthly' });
@@ -1852,7 +1977,7 @@ if (fs.existsSync(VTHUMB_SRC)) {
 
 // 静态前端资源（CSS / JS）以仓库内 assets/ 为源码真相，构建时覆盖到 dist
 // （此前 style.css / app.js 只存在于 dist，未纳入版本管理，dist 重建即整站丢样式）
-for (const rel of ['css', 'js', 'templates']) {
+for (const rel of ['css', 'js', 'templates', 'downloads']) {
   const src = path.join(ROOT, 'assets', rel);
   const dst = path.join(DIST, 'assets', rel);
   if (!fs.existsSync(src)) continue;
@@ -1971,6 +2096,12 @@ llm += `## Templates (场景配置模板)\n`;
 llm += `- 中文模板: ${SITE_URL}/templates/\n`;
 llm += `- English Templates: ${SITE_URL}/templates/en/\n`;
 for (const t of TEMPLATE_LIST) llm += `- [${t.zh.title}](${SITE_URL}/templates/${t.slug}/) / [${t.en.title}](${SITE_URL}/templates/en/${t.slug}/)\n`;
+llm += '\n';
+
+llm += `## Downloads (软件下载)\n`;
+llm += `- 中文下载页: ${SITE_URL}/downloads/\n`;
+llm += `- English Downloads: ${SITE_URL}/downloads/en/\n`;
+for (const t of DOWNLOAD_LIST) llm += `- [${t.zh.name}](${SITE_URL}/downloads/${t.slug}/) / [${t.en.name}](${SITE_URL}/downloads/en/${t.slug}/)\n`;
 llm += '\n';
 
 llm += `## Products (产品选型)\n`;
