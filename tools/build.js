@@ -786,7 +786,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <link rel="stylesheet" href="/assets/css/style.css?v=11">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -989,7 +989,7 @@ function renderTopic(t, lang) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <link rel="stylesheet" href="/assets/css/style.css?v=11">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
 </head>
@@ -1071,7 +1071,7 @@ function editorialShell(o) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <link rel="stylesheet" href="/assets/css/style.css?v=11">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
 </head>
@@ -1202,6 +1202,112 @@ function renderGuide(g, lang) {
   });
 }
 
+// ---------- 场景配置模板（Templates）----------
+const TEMPLATE_LIST = require('./templates');
+
+function renderTemplateIndex(lang) {
+  const isZh = lang === 'zh';
+  const base = isZh ? '/templates/' : '/templates/en/';
+  const canonical = SITE_URL + base;
+  const cards = TEMPLATE_LIST.map((t) => {
+    const d = t[lang];
+    return `<a class="topic-item guide-card" href="${base}${t.slug}/">
+      <span class="topic-item-title">${esc(d.title)}</span>
+      <span class="topic-item-desc">${esc(d.desc)}</span>
+      <span class="tpl-meta">${t.channels} CH · XML</span></a>`;
+  }).join('');
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'CollectionPage',
+      name: isZh ? '场景配置模板' : 'Scenario Configuration Templates',
+      description: isZh ? '按车型与运营场景整理的 MDVR 配置模板，可下载 XML 并扫码下发。' : 'MDVR configuration templates by vehicle and operation scenario, downloadable as XML and pushed by QR code.',
+      url: canonical, inLanguage: isZh ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE_URL + '/' },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: TEMPLATE_LIST.length,
+      itemListElement: TEMPLATE_LIST.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE_URL + base + t.slug + '/', name: t[lang].title })),
+    },
+  ];
+  const body = `<h1 class="page-title">${isZh ? '场景配置模板' : 'Scenario Configuration Templates'}</h1>
+    <p class="topic-intro">${isZh ? '按车型与运营场景预置的配置骨架：下载 XML，用配置生成器反解析后改成自己的编号与平台地址，再生成二维码现场下发。' : 'Configuration skeletons by vehicle and operation scenario: download the XML, reverse-parse it in the generator, replace IDs and server details, then push it on site by QR code.'}</p>
+    <p class="topic-count">${TEMPLATE_LIST.length} ${isZh ? '个场景' : 'scenarios'}</p>
+    <div class="topic-list">${cards}</div>
+    <section class="tpl-howto"><h2>${isZh ? '怎么用' : 'How to use'}</h2>
+      <ol>
+        <li>${isZh ? '下载对应场景的 XML。' : 'Download the XML for your scenario.'}</li>
+        <li>${isZh ? '打开配置生成器，用「导入配置反解析」把 XML 粘进去。' : 'Open the config generator and reverse-parse the XML.'}</li>
+        <li>${isZh ? '替换设备编号、车牌、APN 与平台地址。' : 'Replace device ID, plate, APN and server address.'}</li>
+        <li>${isZh ? '生成二维码，设备摄像头扫码下发。' : 'Generate a QR code and scan it with the device camera.'}</li>
+      </ol>
+      <p><a class="topic-chip" href="${isZh ? '/tools/config-gen/' : '/tools/config-gen/en/'}">${isZh ? '打开配置参数生成工具' : 'Open the config generator'}</a></p>
+    </section>`;
+  return editorialShell({
+    lang, title: isZh ? '场景配置模板' : 'Scenario Configuration Templates',
+    desc: isZh ? '两客一危、渣土车、公交、冷链的 MDVR 配置模板，下载 XML 即用。' : 'MDVR configuration templates for passenger, tipper, bus and cold-chain fleets.',
+    canonical, altHref: SITE_URL + (isZh ? '/templates/en/' : '/templates/'),
+    langHref: isZh ? '/templates/en/' : '/templates/', crumb: isZh ? '全部模板' : 'All templates',
+    ogType: 'website', body, ld,
+  });
+}
+
+function renderTemplate(t, lang) {
+  const isZh = lang === 'zh';
+  const d = t[lang];
+  const base = isZh ? '/templates/' : '/templates/en/';
+  const canonical = SITE_URL + base + t.slug + '/';
+  const altHref = SITE_URL + (isZh ? '/templates/en/' : '/templates/') + t.slug + '/';
+  const xmlHref = '/assets/templates/' + t.xml;
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'TechArticle',
+      headline: d.title, description: d.desc, inLanguage: isZh ? 'zh-CN' : 'en',
+      datePublished: t.date, dateModified: t.date,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+      author: { '@type': 'Person', name: CONTACT.author, email: CONTACT.email, url: SITE_URL + CONTACT.aboutUrl },
+      publisher: { '@type': 'Organization', name: SITE_NAME, logo: { '@type': 'ImageObject', url: SITE_URL + '/assets/og-cover.png' } },
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: isZh ? '场景模板' : 'Templates', item: SITE_URL + base },
+        { '@type': 'ListItem', position: 2, name: d.title, item: canonical },
+      ],
+    },
+    {
+      '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: d.params.length,
+      itemList: d.params.map((p) => ({ '@type': 'PropertyValue', name: p[0], value: p[1] })),
+    },
+  ];
+  const rows = d.params.map((p) => `<tr><th>${esc(p[0])}</th><td><code>${esc(p[1])}</code></td><td>${esc(p[2])}</td></tr>`).join('');
+  const extras = d.extras.map((x) => `<li>${esc(x)}</li>`).join('');
+  const body = `<h1 class="page-title">${esc(d.title)}</h1>
+    <p class="topic-meta">${isZh ? '更新于' : 'Updated'} ${esc(t.date)} · ${t.channels} CH</p>
+    <p class="topic-intro">${esc(d.intro)}</p>
+    <div class="tpl-download">
+      <a class="tpl-dl-btn" href="${xmlHref}" download>${isZh ? '下载 XML 模板' : 'Download XML template'}</a>
+      <span class="tpl-dl-note">${isZh ? '示例值需替换为你的编号 / 车牌 / APN / 平台地址' : 'Replace the sample values with your own ID, plate, APN and server'}</span>
+    </div>
+    <section class="tpl-sec"><h2>${isZh ? '模板参数' : 'Template parameters'}</h2>
+      <div class="tpl-table-wrap"><table class="tpl-params"><thead><tr><th>${isZh ? '参数' : 'Parameter'}</th><th>${isZh ? '模板值' : 'Value'}</th><th>${isZh ? '说明' : 'Note'}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </section>
+    <section class="tpl-sec"><h2>${isZh ? '场景要点' : 'Scenario notes'}</h2><ul class="tpl-extras">${extras}</ul></section>
+    <section class="tpl-sec"><h2>${isZh ? '下发流程' : 'Deployment flow'}</h2>
+      <ol>
+        <li>${isZh ? '下载 XML 并核对参数表。' : 'Download the XML and review the parameter table.'}</li>
+        <li>${isZh ? '在配置生成器中导入并反解析，替换编号与平台地址。' : 'Reverse-parse it in the config generator and replace IDs and server details.'}</li>
+        <li>${isZh ? '生成二维码，设备摄像头扫码导入。' : 'Generate a QR code and scan it with the device camera.'}</li>
+        <li>${isZh ? '在平台侧确认在线、定位与录像。' : 'Confirm online status, GPS and recording on the platform.'}</li>
+      </ol>
+      <p><a class="topic-chip" href="${isZh ? '/tools/config-gen/' : '/tools/config-gen/en/'}">${isZh ? '配置参数生成工具' : 'Config generator'}</a>
+      <a class="topic-chip" href="${isZh ? '/guides/' + t.relatedGuide + '/' : '/guides/en/' + t.relatedGuide + '/'}">${isZh ? '相关指南' : 'Related guide'}</a></p>
+    </section>`;
+  return editorialShell({
+    lang, title: d.title, desc: d.desc, canonical, altHref,
+    langHref: altHref.replace(SITE_URL, ''), crumb: d.title, body, ld,
+  });
+}
+
 // ---------- 落地页 ----------
 function renderLanding() {
   const zhDoc = firstPageOf('zh_docs'), enDoc = firstPageOf('en_docs');
@@ -1229,7 +1335,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <link rel="stylesheet" href="/assets/css/style.css?v=11">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1346,7 +1452,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <link rel="stylesheet" href="/assets/css/style.css?v=11">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1421,7 +1527,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=10">
+  <link rel="stylesheet" href="/assets/css/style.css?v=11">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1516,6 +1622,17 @@ for (const g of GUIDE_LIST) {
   guideCount += 2;
 }
 console.log(`✅ 实战指南: ${guideCount} 个页面 -> dist/guides/`);
+
+// 场景配置模板
+writeFile('templates/index.html', renderTemplateIndex('zh'));
+writeFile('templates/en/index.html', renderTemplateIndex('en'));
+let tplCount = 2;
+for (const t of TEMPLATE_LIST) {
+  writeFile('templates/' + t.slug + '/index.html', renderTemplate(t, 'zh'));
+  writeFile('templates/en/' + t.slug + '/index.html', renderTemplate(t, 'en'));
+  tplCount += 2;
+}
+console.log(`✅ 场景模板: ${tplCount} 个页面 -> dist/templates/`);
 
 // ---------- 产品选型板块 (Products) ----------
 // 清理旧 /accessories 产物（已由 _redirects 永久 301 到 /products）
@@ -1633,6 +1750,14 @@ for (const g of GUIDE_LIST) {
   urls.push({ loc: SITE_URL + '/guides/' + g.slug + '/', pri: '0.7', freq: 'monthly' });
   urls.push({ loc: SITE_URL + '/guides/en/' + g.slug + '/', pri: '0.7', freq: 'monthly' });
 }
+
+// 场景配置模板
+urls.push({ loc: SITE_URL + '/templates/', pri: '0.7', freq: 'monthly' });
+urls.push({ loc: SITE_URL + '/templates/en/', pri: '0.7', freq: 'monthly' });
+for (const t of TEMPLATE_LIST) {
+  urls.push({ loc: SITE_URL + '/templates/' + t.slug + '/', pri: '0.7', freq: 'monthly' });
+  urls.push({ loc: SITE_URL + '/templates/en/' + t.slug + '/', pri: '0.7', freq: 'monthly' });
+}
 urls.push({ loc: SITE_URL + '/tools/config-gen/', pri: '0.7', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/config-gen/en/', pri: '0.6', freq: 'monthly' });
 urls.push({ loc: SITE_URL + '/tools/config-gen/en/reference/', pri: '0.5', freq: 'monthly' });
@@ -1727,7 +1852,7 @@ if (fs.existsSync(VTHUMB_SRC)) {
 
 // 静态前端资源（CSS / JS）以仓库内 assets/ 为源码真相，构建时覆盖到 dist
 // （此前 style.css / app.js 只存在于 dist，未纳入版本管理，dist 重建即整站丢样式）
-for (const rel of ['css', 'js']) {
+for (const rel of ['css', 'js', 'templates']) {
   const src = path.join(ROOT, 'assets', rel);
   const dst = path.join(DIST, 'assets', rel);
   if (!fs.existsSync(src)) continue;
@@ -1840,6 +1965,12 @@ for (const g of GUIDE_LIST) {
 }
 llm += `\n## Topics (文档主题)\n`;
 for (const t of TOPICS) llm += `- [${t.zh}](${SITE_URL}/zh/topics/${t.slug}/) / [${t.en}](${SITE_URL}/en/topics/${t.slug}/)\n`;
+llm += '\n';
+
+llm += `## Templates (场景配置模板)\n`;
+llm += `- 中文模板: ${SITE_URL}/templates/\n`;
+llm += `- English Templates: ${SITE_URL}/templates/en/\n`;
+for (const t of TEMPLATE_LIST) llm += `- [${t.zh.title}](${SITE_URL}/templates/${t.slug}/) / [${t.en.title}](${SITE_URL}/templates/en/${t.slug}/)\n`;
 llm += '\n';
 
 llm += `## Products (产品选型)\n`;

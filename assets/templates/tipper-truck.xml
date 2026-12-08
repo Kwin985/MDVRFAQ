@@ -1,0 +1,7 @@
+<VariCfgSec Action="DEVICE_SET">
+  <stBaseInfo strFD_DeviceNo="1234567" ucFD_TimeZone="20" ucFD_GpsMode="0" />
+  <stCarInfo strFD_LicensePlate="粤B12345" />
+  <stMobileGNet strFD_Apn="cmnet" />
+  <stCMS strFD_Domain="server.example.com" usFD_Port="6608" />
+  <stRecord uiFD_SaveDayEnable="1" ucFD_SaveDays="15" ucFD_RecordMode="0" />
+</VariCfgSec>
