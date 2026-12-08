@@ -1524,6 +1524,12 @@ for (const d of ['accessories', path.join('assets', 'accessories-media')]) {
   if (fs.existsSync(dp)) { try { fs.rmSync(dp, { recursive: true, force: true }); } catch (e) {} }
 }
 
+// 清理 dist 内的本地视频副本：所有视频页统一从 media.mdvrfaq.com 取流，
+// dist 副本零引用；且 Cloudflare Pages 单文件上限 25 MiB（多数 mp4 超过），
+// 保留会直接导致 wrangler pages deploy 失败。源文件仍在 assets/videos/。
+const vidDist = path.join(DIST, 'assets', 'videos');
+if (fs.existsSync(vidDist)) { try { fs.rmSync(vidDist, { recursive: true, force: true }); } catch (e) {} }
+
 // 301 跳转页（/products/ -> /products/en/，英文优先）
 function redirectHtml(to) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
