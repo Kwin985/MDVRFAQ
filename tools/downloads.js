@@ -1,4 +1,8 @@
 // 桌面软件下载数据源：构建期生成 /downloads/ 与 /downloads/<slug>/
+// 大文件（>25 MiB）不能进 Pages，托管在 R2（media.mdvrfaq.com）。更新版本时：
+//   npx wrangler r2 object put "mdvrfaq-media/downloads/<file>" \
+//     --file "<local path>" --content-type application/octet-stream --remote
+// 上传后务必核对页面里的 size / sha256 / version 三项。
 module.exports = [
   {
     slug: 'mdvr-assistant',
