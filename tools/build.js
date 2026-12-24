@@ -127,6 +127,7 @@ function renderFooter(lang) {
 // 由 tools/products.js 通过依赖注入提供渲染与媒体收集逻辑
 const createProducts = require('./products');
 const GUIDE_LIST = require('./guides');
+const GEO_ENRICH = require('./geo-enrich');
 let PROD = createProducts({ esc, SITE_URL, SITE_NAME, renderHeaderNav, renderSidebarSections, renderContact, renderFooter, GA_TAG, CONTACT_EMAIL: CONTACT.email });
 function renderContact(lang) {
   const c = CONTACT[lang] || CONTACT.zh;
@@ -179,6 +180,22 @@ const idSections = {};
 for (const id in pages) {
   const s = pages[id].section;
   (idSections[id] = idSections[id] || new Set()).add(s);
+}
+
+// 上游中英页 ID 不一致时的显式配对：用于 hreflang、x-default 与顶部语言切换按钮
+// 未列出的页仍按同 ID 自动配对；这里只补语义完全对应的译文页。
+const EXPLICIT_PAIRS = {
+  '703': '704', '704': '703', // 服务端-数据迁移到另外一台服务器
+  '708': '709', '709': '708', // 服务端-邮件配置推送订阅使用
+  '711': '712', '712': '711', // 低功耗待机唤醒使用配置
+  '344': '702', '702': '344', // 服务端-实时数据库迁移
+};
+function counterpartPage(page) {
+  const cSec = COUNTERPART[page.section];
+  if (!cSec) return null;
+  const pid = EXPLICIT_PAIRS[String(page.id)] || String(page.id);
+  const cp = pages[pid];
+  return cp && cp.section === cSec ? cp : null;
 }
 
 // 每个章节的扁平顺序(用于上/下篇)
@@ -655,6 +672,53 @@ function relatedSection(page) {
     `</section>`;
 }
 
+// 构建期内链矩阵：把新同步/重点页与语义相关的同语言旧页互联，不改上游正文
+const RELATED_LINKS = {
+  '703': ['344'], '344': ['703'],                       // 数据迁移 ↔ 实时数据库迁移 (zh)
+  '708': ['342'], '342': ['708'],                       // 邮件订阅 ↔ 邮件配置说明 (zh)
+  '711': ['665'], '665': ['711'],                       // 低功耗待机唤醒 ↔ Gsensor 功能 (zh)
+  '704': ['702', '692', '690'], '702': ['704'],         // 迁移到另一台服务器 ↔ 实时迁移 / 备份恢复 / 分布式部署 (en)
+  '692': ['704'], '690': ['704'],
+  '709': ['689'], '689': ['709'],                       // 邮件订阅 ↔ 服务器端口配置 (en)
+  '710': ['228', '229', '666'], '228': ['710'], '229': ['710'], // 主动安全报警类型 ↔ IO 报警 (en)
+  '712': ['234', '666'], '234': ['712'], '666': ['710', '712'], // 低功耗待机唤醒 ↔ Gsensor (en)
+};
+
+// GEO 增强：在标题下注入「结论先行」摘要块（复用 .guide-tldr 样式）
+function geoSummary(page) {
+  const g = (GEO_ENRICH[String(page.id)] || {})[SECTION_META[page.section].lang];
+  if (!g || !g.tldr || !g.tldr.length) return '';
+  const isZh = SECTION_META[page.section].lang === 'zh';
+  return `<div class="guide-tldr"><strong>${isZh ? '结论先行' : 'Key takeaways'}</strong><ul>${g.tldr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+
+function relatedDocsSection(page) {
+  const isZh = SECTION_META[page.section].lang === 'zh';
+  const pid = String(page.id);
+  const items = (RELATED_LINKS[pid] || [])
+    .map((id) => pages[id])
+    .filter(Boolean)
+    .map((p) => `<li><a href="${esc(pageUrl(p.section, p.id))}">${esc(p.title)}</a></li>`);
+  const topic = topicOf(page);
+  const extras = [];
+  if (topic.slug === 'platform') {
+    extras.push(`<li><a href="${isZh ? '/zh/topics/platform/' : '/en/topics/platform/'}">${isZh ? '平台与注册主题汇总' : 'Platform & Registration topic hub'}</a></li>`);
+  } else if (topic.slug === 'alarm-ai') {
+    extras.push(`<li><a href="${isZh ? '/zh/topics/alarm-ai/' : '/en/topics/alarm-ai/'}">${isZh ? '报警与 AI 主题汇总' : 'Alarm & AI topic hub'}</a></li>`);
+  }
+  if (pid === '711' || pid === '712') {
+    extras.push(`<li><a href="${isZh ? '/tools/config-gen/' : '/tools/config-gen/en/'}">${isZh ? '配置参数生成工具（含待机唤醒 XML 参数）' : 'Config generator (standby wake-up XML parameters)'}</a></li>`);
+  }
+  if (!items.length && !extras.length) return '';
+  const heading = isZh ? '延伸阅读' : 'Further reading';
+  const intro = isZh ? '与本文相关的操作与配置说明：' : 'Related configuration and troubleshooting guides:';
+  return `<section class="related-box related-doc" aria-label="${esc(heading)}">\n` +
+    `  <h2 class="related-title">${esc(heading)}</h2>\n` +
+    `  <p class="related-intro">${esc(intro)}</p>\n` +
+    `  <ul class="related-list">${items.concat(extras).join('')}</ul>\n` +
+    `</section>`;
+}
+
 function videoTranscript(page) {
   if (page.section !== 'zh_videos' && page.section !== 'en_videos') return '';
   const m = (page.content || '').match(/<video\b[^>]*src=["']([^"']*assets\/videos\/[^"']+\.mp4)["']/i);
@@ -715,6 +779,8 @@ function renderPage(page) {
     const ans = makeDesc(page.content);
     if (ans.length >= 20) faq = [[page.title, ans]];
   }
+  const geo = (GEO_ENRICH[String(page.id)] || {})[m.lang] || null;
+  if (!faq && geo && geo.faq && geo.faq.length) faq = geo.faq;
   const ogImg = firstImage(htmlContent);
   // 收集本页本地内容图片（sitemap 图片扩展，去重、上限 50 张）
   const imgSet = [];
@@ -727,14 +793,15 @@ function renderPage(page) {
 
   // 语言/区域 hreflang
   const alt = [];
-  const cSec = COUNTERPART[page.section];
-  const idSet = idSections[String(page.id)] || new Set();
+  const cp = counterpartPage(page);
   // 自身语言声明
   alt.push(`<link rel="alternate" hreflang="${m.lang}" href="${esc(canonical)}">`);
   let xdefault = canonical;
-  if (idSet.has(cSec)) {
-    alt.push(`<link rel="alternate" hreflang="${SECTION_META[cSec].lang}" href="${esc(pageAbsUrl(cSec, page.id))}">`);
-    xdefault = pageAbsUrl(cSec, page.id);
+  if (cp) {
+    const cpUrl = pageAbsUrl(cp.section, cp.id);
+    alt.push(`<link rel="alternate" hreflang="${SECTION_META[cp.section].lang}" href="${esc(cpUrl)}">`);
+    // x-default 优先指向英文版，符合国际化惯例
+    if (m.lang === 'zh' && SECTION_META[cp.section].lang === 'en') xdefault = cpUrl;
   }
   alt.push(`<link rel="alternate" hreflang="x-default" href="${esc(xdefault)}">`);
 
@@ -761,7 +828,7 @@ function renderPage(page) {
 
   // 语言切换链接
   let langHref = m.prefix + '/' + (firstPageOf(page.section)) + '/';
-  if (idSet.has(cSec)) langHref = pageUrl(cSec, page.id);
+  if (cp) langHref = pageUrl(cp.section, cp.id);
   const langLabel = m.lang === 'zh' ? 'EN' : '中文';
 
   const html = `<!DOCTYPE html>
@@ -830,7 +897,7 @@ function renderPage(page) {
     <div class="content-wrapper">
       ${breadcrumb}
       <article class="article">
-        <div class="article-content"><h1 class="page-title">${esc(page.title)}</h1>${topicChip(page)}${htmlContent}${videoTranscript(page)}${relatedSection(page)}</div>
+        <div class="article-content"><h1 class="page-title">${esc(page.title)}</h1>${topicChip(page)}${geoSummary(page)}${htmlContent}${videoTranscript(page)}${relatedSection(page)}${relatedDocsSection(page)}</div>
       </article>
       ${pageNav}
       ${renderContact(m.lang)}
@@ -2053,6 +2120,14 @@ llm += `- 邮箱 (Email): ${CONTACT.email}\n`;
 llm += `- 电话 (Phone): +86 ${CONTACT.phone}\n`;
 llm += `- 关于本站 (About): ${SITE_URL}/about/\n`;
 llm += `- 说明: 如有任何建议或咨询，请联系作者。\n\n`;
+// 最近同步的增量页：便于 AI 爬虫优先发现新内容（GEO）
+llm += `## Recently Updated (最近更新)\n`;
+for (const id of ['711', '712', '703', '704', '708', '709', '710', '702', '344', '65', '76', '174', '182', '62']) {
+  const p = pages[id];
+  if (p) llm += `- [${p.title}](${pageAbsUrl(p.section, p.id)})\n`;
+}
+llm += '\n';
+
 llm += `## Documentation\n`;
 llm += `- 中文文档: ${SITE_URL}/zh/docs/\n`;
 llm += `- English Docs: ${SITE_URL}/en/docs/\n`;
