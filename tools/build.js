@@ -118,7 +118,7 @@ function renderFooter(lang) {
     <span class="footer-label">${esc(label)}</span>
     <nav class="footer-links" aria-label="${esc(label)}">${links}</nav>
     <span class="footer-label">${lang === 'en' ? 'Site' : '本站'}</span>
-    <nav class="footer-links" aria-label="${lang === 'en' ? 'Site' : '本站'}"><a href="${CONTACT.aboutUrl}">${lang === 'en' ? 'About' : '关于本站'}</a><a href="${lang === 'en' ? '/guides/en/' : '/guides/'}">${lang === 'en' ? 'Guides' : '实战指南'}</a><a href="${lang === 'en' ? '/en/topics/platform/' : '/zh/topics/platform/'}">${lang === 'en' ? 'Topics' : '文档主题'}</a><a href="${lang === 'en' ? '/downloads/en/' : '/downloads/'}">${lang === 'en' ? 'Downloads' : '软件下载'}</a></nav>
+    <nav class="footer-links" aria-label="${lang === 'en' ? 'Site' : '本站'}"><a href="${CONTACT.aboutUrl}">${lang === 'en' ? 'About' : '关于本站'}</a><a href="${lang === 'en' ? '/guides/en/' : '/guides/'}">${lang === 'en' ? 'Guides' : '实战指南'}</a><a href="${lang === 'en' ? '/en/topics/platform/' : '/zh/topics/platform/'}">${lang === 'en' ? 'Topics' : '文档主题'}</a><a href="${lang === 'en' ? '/downloads/en/' : '/downloads/'}">${lang === 'en' ? 'Downloads' : '软件下载'}</a><a href="${lang === 'en' ? '/search/en/' : '/search/'}">${lang === 'en' ? 'Search' : '站内搜索'}</a></nav>
   </div>
 </footer>`;
 }
@@ -871,7 +871,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=13">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -933,7 +933,7 @@ function renderPage(page) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=6"></script>
+  <script src="/assets/js/app.js?v=7"></script>
 </body>
 </html>`;
   return html;
@@ -1074,7 +1074,7 @@ function renderTopic(t, lang) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=13">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
 </head>
@@ -1156,7 +1156,7 @@ function editorialShell(o) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=13">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
 </head>
@@ -1526,7 +1526,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=13">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1643,7 +1643,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=13">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1700,7 +1700,7 @@ function renderAbout() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=6"></script>
+  <script src="/assets/js/app.js?v=7"></script>
 </body>
 </html>`;
   return html;
@@ -1718,7 +1718,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=13">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1771,7 +1771,7 @@ function render404() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=6"></script>
+  <script src="/assets/js/app.js?v=7"></script>
 </body>
 </html>`;
   return html;
@@ -1983,6 +1983,67 @@ for (const u of urls) {
 sm += '</urlset>';
 writeFile('sitemap.xml', sm);
 
+// 独立搜索页：/search/ 与 /search/en/（noindex，复用 app.js 搜索逻辑，承载全部结果）
+function renderSearchPage(lang) {
+  const isZh = lang === 'zh';
+  const path = isZh ? '/search/' : '/search/en/';
+  const canonical = SITE_URL + path;
+  const title = isZh ? '站内搜索' : 'Site Search';
+  const desc = isZh ? '搜索 MDVR FAQ 的文档、视频、实战指南、场景模板、软件下载与产品型号。' : 'Search MDVR FAQ docs, videos, guides, scenario templates, downloads and product models.';
+  return `<!DOCTYPE html>
+<html lang="${isZh ? 'zh-CN' : 'en'}" data-theme="light">
+<head>
+  ${GA_TAG}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" id="themeColorMeta">
+  <title>${title} - ${SITE_NAME}</title>
+  <meta name="description" content="${desc}">
+  <meta name="robots" content="noindex,follow">
+  <link rel="canonical" href="${canonical}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title} - ${SITE_NAME}">
+  <meta property="og:description" content="${desc}">
+  <meta property="og:url" content="${canonical}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
+</head>
+<body class="search-page">
+  <header class="header">
+    <div class="header-left">
+      <a href="/" class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="18" x2="12" y2="20"/></svg>
+        <span class="logo-text">${SITE_NAME}</span>
+      </a>
+    </div>
+    <div class="header-right">
+      <a class="lang-btn" href="${isZh ? '/search/en/' : '/search/'}" title="switch language">${isZh ? 'EN' : '中文'}</a>
+      <button class="theme-btn" id="themeBtn" title="theme">
+        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+  <main class="main-content">
+    <div class="search-page-wrap">
+      <h1 class="search-page-title">${isZh ? '站内搜索' : 'Site Search'}</h1>
+      <p class="search-page-sub">${isZh ? '搜索文档、视频、实战指南、场景模板、软件下载与产品型号；支持多词、同义词与键盘上下选择。' : 'Search docs, videos, guides, templates, downloads and product models — with multi-word, synonyms and keyboard navigation.'}</p>
+      <div class="search-box search-box-page">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="${isZh ? '输入关键词，如：不录像、ADAS、升级固件…' : 'Type keywords, e.g. not recording, ADAS, firmware…'}" autocomplete="off" aria-label="${isZh ? '站内搜索' : 'Site search'}">
+        <button type="button" class="search-clear" id="searchClear" style="display:none;" aria-label="${isZh ? '清空' : 'Clear'}">✕</button>
+      </div>
+      <div class="search-results search-results-page" id="searchResults"></div>
+      <div id="searchPageFlag" hidden></div>
+      <p class="search-page-tip">${isZh ? '搜索范围：中文/英文文档、教学视频、实战指南、场景模板、软件下载、产品选型与在线工具。' : 'Scope: documentation, tutorial videos, guides, scenario templates, downloads, product selection and online tools.'}</p>
+    </div>
+  </main>
+  <script src="/assets/js/app.js?v=7"></script>
+</body>
+</html>`;
+}
+
 // 站内搜索精简索引（按板块拆分 + 构建期剥离 Markdown/URL，替代原 900KB content.json 全量拉取）
 function searchStrip(s) {
   return String(s || '')
@@ -2066,8 +2127,50 @@ for (const t of DOWNLOAD_LIST) {
       lang === 'zh' ? `/downloads/${t.slug}/` : `/downloads/en/${t.slug}/`);
   }
 }
+// 产品选型（按型号/名称可搜，标注为产品页）
+for (const it of PROD.ITEMS) {
+  const isEn = it.lang === 'en';
+  const typeName = it.type === 'host' ? (isEn ? 'Host' : '主机') : it.type === 'camera' ? (isEn ? 'Camera' : '摄像头') : (isEn ? 'Accessory' : '配件');
+  const model = it.modelCode || it.model || '';
+  pushExtra(isEn ? 'products_en' : 'products', it.id,
+    (it.name || '') + (model ? ' ' + model : ''),
+    isEn ? typeName + ' product' : typeName + '产品',
+    [it.summary || '', (it.keySpecs || []).map((p) => (p.k || '') + ' ' + (p.v || '')).join(' '), it.line || ''].join(' '),
+    `/products/item/${it.id}/`);
+}
+for (const b of PROD.KITS) {
+  const isEn = b.lang === 'en';
+  pushExtra(isEn ? 'products_en' : 'products', b.id,
+    isEn ? (b.nameEn || b.name || '') : (b.name || ''),
+    isEn ? 'Configuration kit' : '配置方案',
+    [b.name || '', b.nameEn || '', b.summary || '', b.summaryEn || '', (b.highlights || []).join(' ')].join(' '),
+    `/products/bundle/${b.id}/`);
+}
+
+// 在线工具（静态页，手动登记）
+for (const [section, id, title, cat, text, path] of [
+  ['tools', 'tools-index', '在线工具汇总', '在线工具', '扫码快速配置 配置参数生成工具 二维码 反解析 配置模板 软件下载 工具', '/tools/'],
+  ['tools', 'qrconfig-zh', '扫码快速配置（手机）', '在线工具', '手机填写常用参数生成二维码 设备摄像头扫码导入 扫码快速上线配置 qrcfg.txt 二维码', '/tools/qrconfig-zh.html'],
+  ['tools', 'config-gen-zh', '配置参数生成工具（网页版）', '在线工具', '按模块填写参数 实时预览 在线命令 config.xml 配置二维码 导出 反解析 9 大模块 45 页 527 控件', '/tools/config-gen/'],
+  ['tools_en', 'tools-index-en', 'Online Tools', 'Tools', 'QR quick config config generator QR code XML reference tools downloads templates', '/tools/en/'],
+  ['tools_en', 'qrconfig-en', 'QR Quick Configuration (mobile)', 'Tools', 'enter parameters on phone generate QR code scan with device camera quick go-live qrcfg.txt', '/tools/qrconfig-en.html'],
+  ['tools_en', 'config-gen-en', 'Config Generator (web)', 'Tools', 'edit parameters by module live preview command config.xml QR code export reverse parse 9 modules 45 pages 527 controls', '/tools/config-gen/en/'],
+  ['tools_en', 'config-gen-reference', 'Module and XML Tag Reference', 'Tools', 'config generator reference modules XML tags fields ucFD strFD mapping', '/tools/config-gen/en/reference/'],
+]) pushExtra(section, id, title, cat, text, path);
+
+// 文档主题 hub
+for (const t of TOPICS) {
+  pushExtra('topics', t.slug, t.zh, '文档主题', t.zhDesc, `/zh/topics/${t.slug}/`);
+  pushExtra('topics_en', t.slug, t.en, 'Topic', t.enDesc, `/en/topics/${t.slug}/`);
+}
+
 writeFile('search/extra.json', JSON.stringify(extraItems));
-console.log(`   扩展索引: ${extraItems.length} 条（指南/模板/下载） -> dist/search/extra.json`);
+console.log(`   扩展索引: ${extraItems.length} 条（指南/模板/下载/产品/工具/主题） -> dist/search/extra.json`);
+
+// 独立搜索页（noindex）
+writeFile('search/index.html', renderSearchPage('zh'));
+writeFile('search/en/index.html', renderSearchPage('en'));
+console.log('   搜索页: /search/ 与 /search/en/ -> dist/search/');
 
 // video-sitemap.xml（Google 视频搜索专用；含缩略图地址）
 let vsm = '<?xml version="1.0" encoding="UTF-8"?>\n' +

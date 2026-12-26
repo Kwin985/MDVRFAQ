@@ -138,9 +138,25 @@
     ["wake-up", "wake", "standby", "唤醒"],
     ["firmware", "upgrade", "固件", "升级"],
     ["port", "server port", "端口"],
-    ["registration", "register", "注册"]
+    ["registration", "register", "注册"],
+    ["sd", "sd卡", "存储卡", "内存卡", "tf卡"],
+    ["tf卡", "tf card", "sd卡", "存储卡", "内存卡"],
+    ["存储卡", "sd卡", "内存卡", "tf卡", "硬盘"],
+    ["硬盘", "hdd", "磁盘", "存储"],
+    ["808", "jt/t 808", "部标", "部标平台", "jt808"],
+    ["4g", "sim卡", "流量卡", "物联网卡", "sim"],
+    ["gps", "北斗", "定位", "卫星"],
+    ["定位", "gps", "北斗", "卫星"],
+    ["倒车", "后视", "倒车影像", "rear view"],
+    ["对讲", "ptt", "手台", "intercom"],
+    ["串口", "rs232", "rs485", "232", "485", "serial"],
+    ["超速", "速度报警", "速度", "speed"],
+    ["sos", "劫警", "紧急报警", "emergency"],
+    ["温度", "冷链", "温感", "temperature"],
+    ["ota", "upgrade", "firmware", "升级"]
   ];
   var SEARCH_HISTORY_KEY = "mdvr-search-history";
+  var IS_SEARCH_PAGE = !!document.getElementById("searchPageFlag");
   var searchIndex = null, searchLoading = null, searchQuick = null;
   var searchSeq = 0, searchTimer = 0, activeIdx = -1, lastHits = [];
 
@@ -169,6 +185,11 @@
     return out;
   }
   function isZhPage() { return document.documentElement.lang.indexOf("zh") === 0; }
+  function itemLangOf(section) {
+    if (section === "en_docs" || section === "en_videos" || section === "products_en" || section === "guides_en" ||
+        section === "templates_en" || section === "downloads_en" || section === "tools_en" || section === "topics_en") return "en";
+    return "zh";
+  }
   function getSearchIndex() {
     if (searchIndex) return Promise.resolve(searchIndex);
     if (searchLoading) return searchLoading;
@@ -282,6 +303,10 @@
         '<div class="search-result-meta"><span class="search-result-badge">' + (SEARCH_LABEL[it.section] || "文档") + "</span>" + (it.cat ? escHtml(it.cat) : "") + "</div>" +
         "</div>";
     }).join("");
+    if (!IS_SEARCH_PAGE && total > hits.length) {
+      html += '<a class="search-view-all" href="' + (isZhPage() ? "/search/?q=" : "/search/en/?q=") + encodeURIComponent(String(raw || "").trim()) + '">' +
+        (isZhPage() ? "查看全部 " + total + " 条结果 →" : "View all " + total + " results →") + "</a>";
+    }
     searchResults.innerHTML = html;
     searchResults.style.display = "block";
     searchResults.scrollTop = 0;
@@ -357,16 +382,25 @@
   function doSearch(raw) {
     var seq = ++searchSeq;
     var q = normText(raw);
+    if (IS_SEARCH_PAGE) {
+      try {
+        var clean = String(raw || "").trim();
+        history.replaceState(null, "", location.pathname + (clean ? "?q=" + encodeURIComponent(clean) : ""));
+      } catch (e) { /* 隐私模式或 file:// 下忽略 */ }
+    }
     if (!q) { renderQuickPanel(); return; }
     var rawTokens = String(raw).toLowerCase().split(/[\s,.;:!?()\[\]{}<>"'`~@#$%^&*+=|\\\/_-]+/).filter(function (x) { return x.length > 0; });
     var baseTokens = q.split(" ").filter(Boolean);
     var groups = baseTokens.map(expandToken);
     getSearchIndex().then(function (data) {
       if (seq !== searchSeq) return;
+      var pageLang = isZhPage() ? "zh" : "en";
       var all = [], any = [];
       for (var i = 0; i < data.length; i++) {
         var sc = scoreHit(data[i], groups, q);
         if (sc === null) continue;
+        // 同语言轻微加权，避免中英同类页面互相压过；精确匹配仍由基础分决定
+        sc = Math.round(sc * (itemLangOf(data[i].raw.section) === pageLang ? 1.12 : 0.96));
         var item = { hit: data[i], sc: sc };
         any.push(item);
         if (groups.every(function (gs) { return gs.some(function (t) { return data[i].t.indexOf(t) !== -1 || data[i].c.indexOf(t) !== -1 || data[i].x.indexOf(t) !== -1; }); })) all.push(item);
@@ -378,7 +412,7 @@
         if (la !== lb) return la - lb;
         return String(a.hit.raw.id).localeCompare(String(b.hit.raw.id));
       });
-      renderHits(pool.slice(0, 20), raw, rawTokens, pool.length);
+      renderHits(pool.slice(0, IS_SEARCH_PAGE ? 100 : 20), raw, rawTokens, pool.length);
     }).catch(function () {
       if (seq !== searchSeq) return;
       searchResults.innerHTML = '<div class="search-empty">' + (isZhPage() ? "搜索索引加载失败，请检查网络后重试" : "Failed to load the search index. Check your connection and retry.") + "</div>";
@@ -444,8 +478,20 @@
       window.location.href = el.getAttribute("data-href");
     });
     document.addEventListener("click", function (e) {
+      if (IS_SEARCH_PAGE) return;
       if (!e.target.closest(".search-box") && !e.target.closest(".search-results")) searchResults.style.display = "none";
     });
+    if (IS_SEARCH_PAGE) {
+      var initQ = "";
+      try { initQ = new URLSearchParams(location.search).get("q") || ""; } catch (e) {}
+      if (initQ) {
+        searchInput.value = initQ;
+        searchClear.style.display = "block";
+        doSearch(initQ);
+      } else {
+        renderQuickPanel();
+      }
+    }
     // 空闲时预取索引，首次搜索零等待（不抢首屏）
     setTimeout(function () { if (!searchIndex) getSearchIndex().catch(function () {}); }, 4500);
   }

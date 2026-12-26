@@ -1898,3 +1898,37 @@ body.sidebar-open {
 .search-recent-item:hover { background: var(--color-bg-tertiary); color: var(--color-primary); }
 .search-empty { padding: 14px 6px 6px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; }
 .search-empty-tip { margin-top: 4px; font-size: 12px; color: var(--color-text-light); }
+
+/* 搜索「查看全部」入口（侧边栏结果底部） */
+.search-view-all {
+  display: block; margin-top: 6px; padding: 9px 12px; text-align: center;
+  font-size: 12.5px; color: var(--color-primary); text-decoration: none; border-radius: var(--radius-sm);
+}
+.search-view-all:hover { background: var(--color-primary-light); }
+
+/* 独立搜索页 /search/ · /search/en/ */
+.search-page .main-content { padding: 0; }
+.search-page-wrap { max-width: 860px; margin: 0 auto; padding: 36px 20px 64px; }
+.search-page-title { font-size: 28px; margin: 0 0 8px; color: var(--color-text); }
+.search-page-sub { font-size: 14px; line-height: 1.7; color: var(--color-text-secondary); margin: 0 0 18px; }
+.search-page-wrap .search-box { padding: 0; margin: 0 0 14px; }
+.search-page-wrap .search-icon { left: 14px; top: 13px; }
+.search-page-wrap .search-box input { padding: 12px 42px 12px 40px; font-size: 15px; border-radius: var(--radius-md); }
+.search-page-wrap .search-clear { right: 10px; top: 9px; font-size: 16px; padding: 6px; }
+.search-results-page {
+  padding: 0; max-height: none; overflow: visible;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  background: var(--color-bg); min-height: 96px;
+}
+.search-results-page .search-result-item { padding: 12px 14px; border-bottom: 1px solid var(--color-border-light); border-radius: 0; }
+.search-results-page .search-result-item.active { box-shadow: inset 3px 0 0 var(--color-primary); }
+.search-results-page .search-result-item:last-child { border-bottom: 0; }
+.search-results-page .search-result-title { font-size: 15px; }
+.search-results-page .search-result-count { padding: 10px 14px 8px; border-bottom: 1px solid var(--color-border-light); }
+.search-results-page .search-panel-section { padding: 12px 14px; }
+.search-results-page .search-empty { padding: 16px 14px 6px; }
+.search-page-tip { margin: 16px 0 0; font-size: 12px; color: var(--color-text-light); line-height: 1.7; }
+@media (max-width: 640px) {
+  .search-page-wrap { padding: 22px 14px 48px; }
+  .search-page-title { font-size: 22px; }
+}
