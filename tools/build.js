@@ -871,7 +871,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=12">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -933,7 +933,7 @@ function renderPage(page) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=5"></script>
+  <script src="/assets/js/app.js?v=6"></script>
 </body>
 </html>`;
   return html;
@@ -1074,7 +1074,7 @@ function renderTopic(t, lang) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=12">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
 </head>
@@ -1156,7 +1156,7 @@ function editorialShell(o) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=12">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
 </head>
@@ -1526,7 +1526,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=12">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1643,7 +1643,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=12">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1700,7 +1700,7 @@ function renderAbout() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=5"></script>
+  <script src="/assets/js/app.js?v=6"></script>
 </body>
 </html>`;
   return html;
@@ -1718,7 +1718,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=12">
+  <link rel="stylesheet" href="/assets/css/style.css?v=13">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1771,7 +1771,7 @@ function render404() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=5"></script>
+  <script src="/assets/js/app.js?v=6"></script>
 </body>
 </html>`;
   return html;
@@ -1992,6 +1992,12 @@ function searchStrip(s) {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\[TOC\]/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
     .replace(/[#*`>_~|]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -2016,6 +2022,52 @@ for (const s of SEARCH_SECTIONS) {
   searchTotal += items.length;
 }
 console.log(`   搜索索引: ${searchTotal} 条 -> dist/search/ (按板块拆分)`);
+
+// 搜索快捷入口：空输入时的热门词 + 最近更新（给新页导流）
+const SEARCH_HOT = {
+  zh: ['扫码配置', '不录像', 'ADAS', 'DSM', 'BSD', '平台注册', 'GPS', '升级固件', '低功耗唤醒', '服务器端口'],
+  en: ['QR code', 'not recording', 'ADAS', 'DSM', 'BSD', 'registration', 'GPS', 'firmware upgrade', 'standby wake-up', 'server port'],
+};
+const SEARCH_RECENT_IDS = ['711', '712', '674', '675', '703', '704', '708', '709'];
+const searchRecent = SEARCH_RECENT_IDS.map((id) => pages[id]).filter(Boolean).map((p) => ({
+  title: p.title,
+  href: pageUrl(p.section, p.id),
+  lang: SECTION_META[p.section].lang,
+}));
+writeFile('search/quick.json', JSON.stringify({ hot: SEARCH_HOT, recent: searchRecent }));
+
+// 扩展搜索索引：实战指南 / 场景模板 / 软件下载（不在 4 个文档索引内的板块，带 path 直接定位）
+const extraItems = [];
+const pushExtra = (section, id, title, cat, text, path) => extraItems.push({
+  id, section, title, cat, path, text: searchStrip(text).slice(0, 12000),
+});
+for (const g of GUIDE_LIST) {
+  if (g.draft) continue;
+  for (const lang of ['zh', 'en']) {
+    const d = g[lang];
+    pushExtra(lang === 'zh' ? 'guides' : 'guides_en', g.slug, d.title, lang === 'zh' ? '实战指南' : 'Guide',
+      [d.desc, d.intro || '', (d.tldr || []).join(' '), d.body || ''].join(' '),
+      lang === 'zh' ? `/guides/${g.slug}/` : `/guides/en/${g.slug}/`);
+  }
+}
+for (const t of TEMPLATE_LIST) {
+  for (const lang of ['zh', 'en']) {
+    const d = t[lang];
+    pushExtra(lang === 'zh' ? 'templates' : 'templates_en', t.slug, d.title, lang === 'zh' ? '场景模板' : 'Template',
+      [d.desc, d.intro || '', (d.params || []).map((p) => p.join(' ')).join(' '), (d.extras || []).join(' '), (d.steps || []).join(' ')].join(' '),
+      lang === 'zh' ? `/templates/${t.slug}/` : `/templates/en/${t.slug}/`);
+  }
+}
+for (const t of DOWNLOAD_LIST) {
+  for (const lang of ['zh', 'en']) {
+    const d = t[lang];
+    pushExtra(lang === 'zh' ? 'downloads' : 'downloads_en', t.slug, d.name, lang === 'zh' ? '软件下载' : 'Download',
+      [d.tagline, d.desc, d.intro || '', (d.features || []).join(' '), (d.steps || []).join(' '), (d.notes || []).join(' ')].join(' '),
+      lang === 'zh' ? `/downloads/${t.slug}/` : `/downloads/en/${t.slug}/`);
+  }
+}
+writeFile('search/extra.json', JSON.stringify(extraItems));
+console.log(`   扩展索引: ${extraItems.length} 条（指南/模板/下载） -> dist/search/extra.json`);
 
 // video-sitemap.xml（Google 视频搜索专用；含缩略图地址）
 let vsm = '<?xml version="1.0" encoding="UTF-8"?>\n' +
