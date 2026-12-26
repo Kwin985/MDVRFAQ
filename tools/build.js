@@ -189,6 +189,7 @@ const EXPLICIT_PAIRS = {
   '708': '709', '709': '708', // 服务端-邮件配置推送订阅使用
   '711': '712', '712': '711', // 低功耗待机唤醒使用配置
   '344': '702', '702': '344', // 服务端-实时数据库迁移
+  '674': '675', '675': '674', // 扫码快速上线配置
 };
 function counterpartPage(page) {
   const cSec = COUNTERPART[page.section];
@@ -431,7 +432,20 @@ function videoDesc(page) {
   return s || page.title;
 }
 
+// 上游正文里硬编码的 pug2 站内链接 -> 本站路径，避免用户跳出到抓取源
+const UPSTREAM_LINK_FIX = [
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/web\/tools\/qrconfig-zh\.html/g, '/tools/qrconfig-zh.html'],
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/web\/tools\/qrconfig-en\.html/g, '/tools/qrconfig-en.html'],
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/web\/#\/13\/64/g, '/en/docs/64/'],
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/web\/#\/11\/62/g, '/zh/docs/62/'],
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/server\/index\.php\?s=\/api\/attachment\/visitFile&(?:amp;)?sign=83164cf334653263529513e397bb03b5/g, '/assets/downloads/qrcfg.txt'],
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/server\/index\.php\?s=\/api\/attachment\/visitFile&(?:amp;)?sign=a01a74ec0cbf8d9fe0dc83ad9bc1cb91/g, 'assets/images/tool-qr-print.png'],
+  [/https?:\/\/pug2\.4000329988\.com\/fqa\/(?:web\/)?/g, '/zh/docs/62/'],
+];
+
 function renderContent(md, pageTitle, lang) {
+  md = String(md || '');
+  for (const [re, to] of UPSTREAM_LINK_FIX) md = md.replace(re, to);
   const html = marked.parse(addImageAlt(preprocess(md), pageTitle));
   // 给 h2-h4 加 id，给 img 加懒加载，给 video 加 preload=metadata
   let n = 0;
@@ -708,6 +722,10 @@ function relatedDocsSection(page) {
   }
   if (pid === '711' || pid === '712') {
     extras.push(`<li><a href="${isZh ? '/tools/config-gen/' : '/tools/config-gen/en/'}">${isZh ? '配置参数生成工具（含待机唤醒 XML 参数）' : 'Config generator (standby wake-up XML parameters)'}</a></li>`);
+  }
+  if (pid === '674' || pid === '675') {
+    extras.push(`<li><a href="${isZh ? '/tools/qrconfig-zh.html' : '/tools/qrconfig-en.html'}">${isZh ? '扫码快速配置工具（手机生成二维码）' : 'QR quick config tool (generate QR on phone)'}</a></li>`);
+    extras.push(`<li><a href="${isZh ? '/tools/config-gen/' : '/tools/config-gen/en/'}">${isZh ? '配置参数生成工具（完整版）' : 'Config generator (full version)'}</a></li>`);
   }
   if (!items.length && !extras.length) return '';
   const heading = isZh ? '延伸阅读' : 'Further reading';
@@ -2122,7 +2140,7 @@ llm += `- 关于本站 (About): ${SITE_URL}/about/\n`;
 llm += `- 说明: 如有任何建议或咨询，请联系作者。\n\n`;
 // 最近同步的增量页：便于 AI 爬虫优先发现新内容（GEO）
 llm += `## Recently Updated (最近更新)\n`;
-for (const id of ['711', '712', '703', '704', '708', '709', '710', '702', '344', '65', '76', '174', '182', '62']) {
+for (const id of ['711', '712', '703', '704', '708', '709', '710', '702', '344', '674', '675', '65', '76', '174', '182', '62']) {
   const p = pages[id];
   if (p) llm += `- [${p.title}](${pageAbsUrl(p.section, p.id)})\n`;
 }

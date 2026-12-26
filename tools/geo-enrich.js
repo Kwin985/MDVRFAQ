@@ -97,4 +97,30 @@ module.exports = {
       ],
     },
   },
+  '674': {
+    zh: {
+      tldr: [
+        '扫码导入不需要设备联网、不用拔插 SD 卡，摄像头扫一张二维码数秒即可完成配置。',
+        '前提：固件为 M93Hv-APP-TQRC004.crc 及之后版本；插好 4G 卡与天线（仅用于导入后验证平台上线）。',
+        '把 qrcfg.txt（内容 qrcfg_chn=1）放到设备磁盘第一分区根目录，可让设备一直保持扫码检测；不放则仅在开机后约 5 分钟内接受扫码。',
+      ],
+      faq: [
+        ['设备扫不进二维码怎么办？', '先确认固件版本支持扫码导入；若开机已超过约 5 分钟，把 qrcfg.txt（内容 qrcfg_chn=1）放到设备磁盘第一分区根目录，让设备持续保持扫码检测，并避免强反光。'],
+        ['扫码导入需要设备先联网吗？', '不需要。扫码本身离线完成；联网只用于导入后验证平台是否上线。'],
+      ],
+    },
+  },
+  '675': {
+    en: {
+      tldr: [
+        'QR import needs no device network and no SD card swapping; the camera scans a code and applies settings in seconds.',
+        'Prerequisites: firmware M93Hv-APP-TQRC004.crc or later, with a 4G SIM and antenna fitted (only needed to verify go-live afterwards).',
+        'Put qrcfg.txt containing qrcfg_chn=1 in the root of the first partition to keep scan detection active; otherwise the device accepts scans for about 5 minutes after boot.',
+      ],
+      faq: [
+        ["Why won't the device accept a QR code?", 'Check the firmware version first. Without qrcfg.txt the device only accepts scans for about 5 minutes after boot; place qrcfg.txt (qrcfg_chn=1) in the root of the first partition and avoid glare.'],
+        ['Does QR import require the device to be online?', 'No. Import is offline; connectivity is only needed afterwards to verify platform registration.'],
+      ],
+    },
+  },
 };

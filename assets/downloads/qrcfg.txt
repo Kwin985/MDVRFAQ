@@ -1,0 +1,1 @@
+qrcfg_chn=1
