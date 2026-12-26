@@ -871,7 +871,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -933,7 +933,7 @@ function renderPage(page) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=7"></script>
+  <script src="/assets/js/app.js?v=9"></script>
 </body>
 </html>`;
   return html;
@@ -1074,7 +1074,7 @@ function renderTopic(t, lang) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
 </head>
@@ -1156,7 +1156,7 @@ function editorialShell(o) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
 </head>
@@ -1526,7 +1526,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1643,7 +1643,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1700,7 +1700,7 @@ function renderAbout() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=7"></script>
+  <script src="/assets/js/app.js?v=9"></script>
 </body>
 </html>`;
   return html;
@@ -1718,7 +1718,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1771,7 +1771,7 @@ function render404() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=7"></script>
+  <script src="/assets/js/app.js?v=9"></script>
 </body>
 </html>`;
   return html;
@@ -2006,7 +2006,7 @@ function renderSearchPage(lang) {
   <meta property="og:description" content="${desc}">
   <meta property="og:url" content="${canonical}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=14">
+  <link rel="stylesheet" href="/assets/css/style.css?v=16">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
 </head>
 <body class="search-page">
@@ -2028,7 +2028,7 @@ function renderSearchPage(lang) {
   <main class="main-content">
     <div class="search-page-wrap">
       <h1 class="search-page-title">${isZh ? '站内搜索' : 'Site Search'}</h1>
-      <p class="search-page-sub">${isZh ? '搜索文档、视频、实战指南、场景模板、软件下载与产品型号；支持多词、同义词与键盘上下选择。' : 'Search docs, videos, guides, templates, downloads and product models — with multi-word, synonyms and keyboard navigation.'}</p>
+      <p class="search-page-sub">${isZh ? '搜索文档、视频、实战指南、场景模板、软件下载与产品型号；支持多词、同义词、按类型筛选、相近词建议与键盘上下选择。' : 'Search docs, videos, guides, templates, downloads and product models — with multi-word, synonyms, type filters, close-match suggestions and keyboard navigation.'}</p>
       <div class="search-box search-box-page">
         <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input type="text" id="searchInput" placeholder="${isZh ? '输入关键词，如：不录像、ADAS、升级固件…' : 'Type keywords, e.g. not recording, ADAS, firmware…'}" autocomplete="off" aria-label="${isZh ? '站内搜索' : 'Site search'}">
@@ -2039,7 +2039,7 @@ function renderSearchPage(lang) {
       <p class="search-page-tip">${isZh ? '搜索范围：中文/英文文档、教学视频、实战指南、场景模板、软件下载、产品选型与在线工具。' : 'Scope: documentation, tutorial videos, guides, scenario templates, downloads, product selection and online tools.'}</p>
     </div>
   </main>
-  <script src="/assets/js/app.js?v=7"></script>
+  <script src="/assets/js/app.js?v=9"></script>
 </body>
 </html>`;
 }

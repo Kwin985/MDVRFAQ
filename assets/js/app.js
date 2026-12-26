@@ -109,11 +109,25 @@
   var searchClear = document.getElementById("searchClear");
   var searchResults = document.getElementById("searchResults");
   var SEARCH_SECTIONS = ["zh_docs", "en_docs", "zh_videos", "en_videos", "extra"];
-  var SEARCH_PATHS = { zh_docs: "/zh/docs/", en_docs: "/en/docs/", zh_videos: "/zh/videos/", en_videos: "/en/videos/" };
+  var SEARCH_PATH = { zh_docs: "/zh/docs/", en_docs: "/en/docs/", zh_videos: "/zh/videos/", en_videos: "/en/videos/" };
   var SEARCH_LABEL = {
     zh_docs: "文档", en_docs: "Docs", zh_videos: "视频", en_videos: "Videos",
     guides: "指南", guides_en: "Guide", templates: "模板", templates_en: "Template",
-    downloads: "下载", downloads_en: "Download"
+    downloads: "下载", downloads_en: "Download",
+    tools: "工具", tools_en: "Tool", products: "产品", products_en: "Product",
+    topics: "主题", topics_en: "Topic"
+  };
+  var SEARCH_GROUP = {
+    zh_docs: "docs", en_docs: "docs", zh_videos: "videos", en_videos: "videos",
+    guides: "guides", guides_en: "guides", templates: "templates", templates_en: "templates",
+    downloads: "downloads", downloads_en: "downloads",
+    tools: "tools", tools_en: "tools", products: "products", products_en: "products",
+    topics: "topics", topics_en: "topics"
+  };
+  var SEARCH_GROUP_LABEL = {
+    docs: ["文档", "Docs"], videos: ["视频", "Videos"], guides: ["指南", "Guides"],
+    templates: ["模板", "Templates"], downloads: ["下载", "Downloads"],
+    tools: ["工具", "Tools"], products: ["产品", "Products"], topics: ["主题", "Topics"]
   };
   // 查询扩展（同义词）：命中后自动扩成一组成员，降低「说法不同搜不到」的漏检
   var SEARCH_SYN = [
@@ -157,8 +171,10 @@
   ];
   var SEARCH_HISTORY_KEY = "mdvr-search-history";
   var IS_SEARCH_PAGE = !!document.getElementById("searchPageFlag");
-  var searchIndex = null, searchLoading = null, searchQuick = null;
+  var searchIndex = [], searchLoaded = {}, searchAll = false, searchLoading = null, searchMore = null;
+  var searchQuick = null;
   var searchSeq = 0, searchTimer = 0, activeIdx = -1, lastHits = [];
+  var lastQueryRaw = "", lastCtx = null, lastPool = [], activeFilter = "all", lastRenderedSig = "";
 
   function escHtml(s) {
     return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -185,25 +201,68 @@
     return out;
   }
   function isZhPage() { return document.documentElement.lang.indexOf("zh") === 0; }
+  function pageLang() { return isZhPage() ? "zh" : "en"; }
   function itemLangOf(section) {
     if (section === "en_docs" || section === "en_videos" || section === "products_en" || section === "guides_en" ||
         section === "templates_en" || section === "downloads_en" || section === "tools_en" || section === "topics_en") return "en";
     return "zh";
   }
-  function getSearchIndex() {
-    if (searchIndex) return Promise.resolve(searchIndex);
-    if (searchLoading) return searchLoading;
-    searchLoading = Promise.all(SEARCH_SECTIONS.map(function (s) {
-      return fetch("/search/" + s + ".json").then(function (r) { return r.json(); });
+  function itemHref(it) { return it.path || ((SEARCH_PATH[it.section] || "/zh/docs/") + it.id + "/"); }
+
+  // 索引分片：先加载当前语言 + extra（首屏快），另一语言在后台补齐后静默刷新当前结果
+  function fetchSections(list) {
+    return Promise.all(list.map(function (s) {
+      return fetch("/search/" + s + ".json").then(function (r) {
+        return r.ok ? r.json() : [];
+      }).catch(function () { return []; });
     })).then(function (arrs) {
       var flat = [];
-      arrs.forEach(function (arr) { flat = flat.concat(arr); });
-      searchIndex = flat.map(function (it) {
-        return { raw: it, t: normText(it.title), c: normText(it.cat), x: normText(it.text) };
+      arrs.forEach(function (arr) { if (arr && arr.length) flat = flat.concat(arr); });
+      return flat;
+    });
+  }
+  function appendIndex(flat) {
+    for (var i = 0; i < flat.length; i++) {
+      var it = flat[i];
+      searchIndex.push({
+        raw: it, t: normText(it.title), c: normText(it.cat), x: normText(it.text),
+        g: SEARCH_GROUP[it.section] || "docs"
       });
+    }
+  }
+  function primarySections() {
+    return isZhPage() ? ["zh_docs", "zh_videos", "extra"] : ["en_docs", "en_videos", "extra"];
+  }
+  function secondarySections() {
+    return isZhPage() ? ["en_docs", "en_videos"] : ["zh_docs", "zh_videos"];
+  }
+  function getSearchIndex() {
+    if (searchLoaded.primary) return Promise.resolve(searchIndex);
+    if (searchLoading) return searchLoading;
+    searchLoading = fetchSections(primarySections()).then(function (flat) {
+      appendIndex(flat);
+      searchLoaded.primary = true;
+      setTimeout(function () { loadSecondaryIndex(); }, 900);
       return searchIndex;
     }).catch(function (e) { searchLoading = null; throw e; });
     return searchLoading;
+  }
+  function loadSecondaryIndex() {
+    if (searchAll) return Promise.resolve(searchIndex);
+    if (searchMore) return searchMore;
+    searchMore = fetchSections(secondarySections()).then(function (flat) {
+      appendIndex(flat);
+      searchAll = true;
+      searchMore = null;
+      refreshSearchSilently();
+      return searchIndex;
+    }).catch(function () { searchMore = null; return searchIndex; });
+    return searchMore;
+  }
+  function refreshSearchSilently() {
+    if (!lastQueryRaw || !normText(lastQueryRaw)) return;
+    if (!searchResults || searchResults.style.display === "none") return;
+    doSearch(lastQueryRaw, true);
   }
   function getQuick() {
     if (searchQuick) return Promise.resolve(searchQuick);
@@ -211,9 +270,10 @@
       searchQuick = d; return d;
     }).catch(function () { return { hot: {}, recent: [] }; });
   }
-  function highlight(text, rawTokens) {
+
+  function highlight(text, tokens) {
     var raw = String(text || ""), lower = raw.toLowerCase(), ranges = [];
-    rawTokens.forEach(function (tok) {
+    tokens.forEach(function (tok) {
       if (!tok) return;
       var t = String(tok).toLowerCase(), from = 0, idx;
       while ((idx = lower.indexOf(t, from)) !== -1) {
@@ -236,12 +296,36 @@
     });
     return out + escHtml(raw.slice(pos));
   }
-  function makeSnippet(hit, rawTokens) {
+  function makeSnippet(hit, tokens) {
     var raw = String(hit.raw.text || ""), lower = raw.toLowerCase(), pos = -1;
-    for (var i = 0; i < rawTokens.length && pos === -1; i++) pos = lower.indexOf(String(rawTokens[i]).toLowerCase());
-    if (pos === -1) return highlight(raw.slice(0, 84), rawTokens);
+    for (var i = 0; i < tokens.length; i++) {
+      var t = String(tokens[i]).toLowerCase();
+      if (!t) continue;
+      var p = lower.indexOf(t);
+      if (p !== -1 && (pos === -1 || p < pos)) pos = p;
+    }
+    if (pos === -1) return highlight(raw.slice(0, 84), tokens);
     var start = Math.max(0, pos - 28), end = Math.min(raw.length, pos + 72);
-    return (start > 0 ? "…" : "") + highlight(raw.slice(start, end), rawTokens) + (end < raw.length ? "…" : "");
+    return (start > 0 ? "…" : "") + highlight(raw.slice(start, end), tokens) + (end < raw.length ? "…" : "");
+  }
+  function buildContext(raw) {
+    var q = normText(raw);
+    var rawLower = String(raw == null ? "" : raw).toLowerCase();
+    var rawTokens = rawLower.split(/[\s,.;:!?()\[\]{}<>"'`~@#$%^&*+=|\\\/_-]+/).filter(function (x) { return x.length > 0; });
+    var baseTokens = q.split(" ").filter(Boolean);
+    var groups = baseTokens.map(expandToken);
+    var hl = [];
+    function addHl(t) {
+      t = String(t || "").toLowerCase();
+      if (!t || t.length < 2) return;
+      // 2 个字符的纯英文/数字太短（如 sd、4g 里的字母片段），容易误高亮整页
+      if (t.length === 2 && !/[\u4e00-\u9fff]/.test(t)) return;
+      if (hl.indexOf(t) === -1) hl.push(t);
+    }
+    rawTokens.forEach(addHl);
+    groups.forEach(function (gs) { gs.forEach(addHl); });
+    hl.sort(function (a, b) { return b.length - a.length; });
+    return { raw: String(raw == null ? "" : raw), q: q, rawTokens: rawTokens, baseTokens: baseTokens, groups: groups, hl: hl };
   }
   function scoreHit(hit, groups, q) {
     var sc = 0, allHit = true, anyHit = false;
@@ -276,65 +360,203 @@
     }
     return sc;
   }
-  function renderHits(hits, raw, rawTokens, total) {
-    activeIdx = -1;
-    lastHits = hits.map(function (h) {
-      var it = h.hit.raw;
-      return { href: it.path || ((SEARCH_PATHS[it.section] || "/zh/docs/") + it.id + "/") };
-    });
-    if (!hits.length) {
-      searchResults.innerHTML = '<div class="search-empty">' +
-        (isZhPage() ? "没有找到和「" + escHtml(raw) + "」相关的结果" : "No results for “" + escHtml(raw) + "”") +
-        '<div class="search-empty-tip">' + (isZhPage() ? "试试更短的关键词，或点下方热门搜索" : "Try a shorter keyword, or tap a popular search below") + "</div></div>";
-      renderChips();
-      searchResults.style.display = "block";
-      return;
+  function runSearch(data, ctx) {
+    var all = [], any = [], lang = pageLang();
+    for (var i = 0; i < data.length; i++) {
+      var hit = data[i];
+      var sc = scoreHit(hit, ctx.groups, ctx.q);
+      if (sc === null) continue;
+      // 同语言轻微加权，避免中英同类页面互相压过；精确匹配仍由基础分决定
+      sc = Math.round(sc * (itemLangOf(hit.raw.section) === lang ? 1.12 : 0.96));
+      var item = { hit: hit, sc: sc };
+      any.push(item);
+      if (ctx.groups.every(function (gs) { return gs.some(function (t) { return hit.t.indexOf(t) !== -1 || hit.c.indexOf(t) !== -1 || hit.x.indexOf(t) !== -1; }); })) all.push(item);
     }
-    var html = '<div class="search-result-count">' +
-      (isZhPage()
-        ? "找到 " + total + " 条结果" + (total > hits.length ? "，显示前 " + hits.length + " 条" : "")
-        : total + " results" + (total > hits.length ? ", showing top " + hits.length : "")) +
-      "</div>";
-    html += hits.map(function (h, i) {
+    var pool = all.length ? all : any;
+    pool.sort(function (a, b) {
+      if (b.sc !== a.sc) return b.sc - a.sc;
+      var la = a.hit.raw.title.length, lb = b.hit.raw.title.length;
+      if (la !== lb) return la - lb;
+      return String(a.hit.raw.id).localeCompare(String(b.hit.raw.id));
+    });
+    return pool;
+  }
+  function groupOfHit(h) { return SEARCH_GROUP[h.raw.section] || "docs"; }
+  function groupCounts(pool) {
+    var c = {};
+    for (var i = 0; i < pool.length; i++) {
+      var g = groupOfHit(pool[i].hit);
+      c[g] = (c[g] || 0) + 1;
+    }
+    return c;
+  }
+  function renderPool() {
+    if (!lastCtx) return;
+    var zh = isZhPage();
+    var pool = lastPool || [];
+    var counts = groupCounts(pool);
+    var groups = Object.keys(counts).filter(function (g) { return counts[g] > 0; });
+    groups.sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
+    if (activeFilter !== "all" && !counts[activeFilter]) activeFilter = "all";
+    var filtered = activeFilter === "all" ? pool : pool.filter(function (x) { return groupOfHit(x.hit) === activeFilter; });
+    var limit = IS_SEARCH_PAGE ? 100 : 20;
+    var shown = filtered.slice(0, limit);
+    activeIdx = -1;
+    if (searchInput) {
+      searchInput.setAttribute("aria-expanded", "true");
+      searchInput.removeAttribute("aria-activedescendant");
+    }
+    lastRenderedSig = pool.length + "|" + activeFilter + "|" + shown.map(function (x) { return itemHref(x.hit.raw); }).join(",");
+    lastHits = shown.map(function (h) { return { href: itemHref(h.hit.raw) }; });
+    if (!pool.length) { renderNoResults(); return; }
+    var total = pool.length, shownTotal = filtered.length;
+    var countText = zh
+      ? "找到 " + total + " 条结果" + (shownTotal < total ? "，当前显示 " + shownTotal + " 条" : "") + (shownTotal > shown.length ? "，列出前 " + shown.length + " 条" : "")
+      : total + (total === 1 ? " result" : " results") + (shownTotal < total ? ", showing " + shownTotal : "") + (shownTotal > shown.length ? ", top " + shown.length + " listed" : "");
+    var html = '<div class="search-result-count" aria-live="polite">' + countText + "</div>";
+    if (groups.length > 1 && total >= 4) {
+      html += '<div class="search-filters" role="group" aria-label="' + (zh ? "按类型筛选" : "Filter by type") + '">' +
+        '<button type="button" class="search-filter' + (activeFilter === "all" ? " active" : "") + '" data-group="all">' + (zh ? "全部" : "All") + ' <span>' + total + "</span></button>" +
+        groups.map(function (g) {
+          var pair = SEARCH_GROUP_LABEL[g] || [g, g];
+          return '<button type="button" class="search-filter' + (activeFilter === g ? " active" : "") + '" data-group="' + g + '">' + (zh ? pair[0] : pair[1]) + ' <span>' + counts[g] + "</span></button>";
+        }).join("") + "</div>";
+    }
+    html += shown.map(function (h, i) {
       var it = h.hit.raw;
-      return '<div class="search-result-item" role="option" aria-selected="false" data-idx="' + i + '" data-href="' + (it.path || ((SEARCH_PATHS[it.section] || "/zh/docs/") + it.id + "/")) + '">' +
-        '<div class="search-result-title">' + highlight(it.title, rawTokens) + "</div>" +
-        '<div class="search-result-snippet">' + makeSnippet(h.hit, rawTokens) + "</div>" +
-        '<div class="search-result-meta"><span class="search-result-badge">' + (SEARCH_LABEL[it.section] || "文档") + "</span>" + (it.cat ? escHtml(it.cat) : "") + "</div>" +
+      return '<div class="search-result-item" id="sr-opt-' + i + '" role="option" aria-selected="false" data-idx="' + i + '" data-href="' + itemHref(it) + '">' +
+        '<div class="search-result-title">' + highlight(it.title, lastCtx.hl) + "</div>" +
+        '<div class="search-result-snippet">' + makeSnippet(h.hit, lastCtx.hl) + "</div>" +
+        '<div class="search-result-meta"><span class="search-result-badge">' + (SEARCH_LABEL[it.section] || (zh ? "文档" : "Docs")) + "</span>" + (it.cat ? escHtml(it.cat) : "") + "</div>" +
         "</div>";
     }).join("");
-    if (!IS_SEARCH_PAGE && total > hits.length) {
-      html += '<a class="search-view-all" href="' + (isZhPage() ? "/search/?q=" : "/search/en/?q=") + encodeURIComponent(String(raw || "").trim()) + '">' +
-        (isZhPage() ? "查看全部 " + total + " 条结果 →" : "View all " + total + " results →") + "</a>";
+    if (!IS_SEARCH_PAGE && total > shown.length) {
+      html += '<a class="search-view-all" href="' + (zh ? "/search/?q=" : "/search/en/?q=") + encodeURIComponent(lastCtx.raw.trim()) + '">' +
+        (zh ? "查看全部 " + total + " 条结果 →" : "View all " + total + " results →") + "</a>";
     }
     searchResults.innerHTML = html;
     searchResults.style.display = "block";
     searchResults.scrollTop = 0;
   }
+  function editDist1(a, b) {
+    if (a === b) return false;
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    var i = 0, j = 0, diff = 0;
+    while (i < la && j < lb) {
+      if (a.charAt(i) === b.charAt(j)) { i++; j++; continue; }
+      diff++;
+      if (diff > 1) return false;
+      if (la > lb) i++;
+      else if (lb > la) j++;
+      else { i++; j++; }
+    }
+    if (i < la || j < lb) diff++;
+    return diff <= 1;
+  }
+  function suggestClose(ctx, data) {
+    var out = [], seen = {};
+    if (!ctx || !ctx.q) return out;
+    function add(it) {
+      var href = itemHref(it);
+      if (seen[href]) return;
+      seen[href] = 1;
+      out.push(it);
+    }
+    var chars = ctx.q.replace(/\s+/g, "").split("");
+    if (chars.length >= 2 && /[\u4e00-\u9fff]/.test(ctx.q)) {
+      var scored = [];
+      for (var i = 0; i < data.length; i++) {
+        var hit = data[i], hay = hit.t + " " + hit.c, k, hitN = 0;
+        for (k = 0; k < chars.length; k++) if (hay.indexOf(chars[k]) !== -1) hitN++;
+        var ratio = hitN / chars.length;
+        if (ratio >= 0.6 && hit.raw.title.length <= Math.max(14, chars.length * 3)) {
+          scored.push({ hit: hit, sc: ratio * 100 - hit.raw.title.length });
+        }
+      }
+      scored.sort(function (a, b) { return b.sc - a.sc; });
+      for (var s = 0; s < scored.length && out.length < 3; s++) add(scored[s].hit.raw);
+    }
+    if (out.length < 3 && /^[a-z0-9 ]+$/.test(ctx.q)) {
+      for (var t = 0; t < ctx.baseTokens.length && out.length < 3; t++) {
+        var tok = ctx.baseTokens[t];
+        if (tok.length < 4) continue;
+        for (var j = 0; j < data.length && out.length < 3; j++) {
+          if (data[j].t.indexOf(tok) !== -1) continue;
+          var words = data[j].t.split(/\s+/);
+          for (var w = 0; w < words.length; w++) {
+            if (words[w].length >= 3 && editDist1(words[w], tok)) { add(data[j].raw); break; }
+          }
+        }
+      }
+    }
+    return out.slice(0, 3);
+  }
+  function renderNoResults() {
+    var zh = isZhPage();
+    var raw = lastCtx ? lastCtx.raw : "";
+    var html = '<div class="search-empty">' +
+      (zh ? "没有找到和「" + escHtml(raw) + "」相关的结果" : "No results for “" + escHtml(raw) + "”") +
+      '<div class="search-empty-tip">' + (zh ? "试试更短的关键词，或点下方热门搜索" : "Try a shorter keyword, or tap a popular search below") + "</div></div>";
+    var sug = suggestClose(lastCtx, searchIndex);
+    if (sug.length) {
+      html += '<div class="search-suggest"><div class="search-panel-title">' + (zh ? "你是不是想找" : "Did you mean") + "</div>" +
+        sug.map(function (it) {
+          return '<a class="search-suggest-item" href="' + itemHref(it) + '"><span class="search-suggest-title">' + escHtml(it.title) +
+            '</span><span class="search-result-badge">' + (SEARCH_LABEL[it.section] || (zh ? "文档" : "Docs")) + "</span></a>";
+        }).join("") + "</div>";
+    }
+    searchResults.innerHTML = html;
+    searchResults.style.display = "block";
+    activeIdx = -1;
+    lastHits = [];
+    if (searchInput) {
+      searchInput.setAttribute("aria-expanded", "true");
+      searchInput.removeAttribute("aria-activedescendant");
+    }
+    renderChips();
+  }
   function renderChips() {
+    var seq = searchSeq;
     getQuick().then(function (d) {
+      if (seq !== searchSeq) return;
       var el = searchResults.querySelector(".search-empty");
       if (!el) return;
-      var lang = isZhPage() ? "zh" : "en";
+      var lang = pageLang();
       var hot = (d.hot && d.hot[lang] || []).slice(0, 8);
       if (!hot.length) return;
       var box = document.createElement("div");
       box.className = "search-panel-section";
       box.innerHTML = '<div class="search-panel-title">' + (lang === "zh" ? "热门搜索" : "Popular searches") + '</div><div class="search-chips">' +
         hot.map(function (w) { return '<button type="button" class="search-chip" data-q="' + escHtml(w) + '">' + escHtml(w) + "</button>"; }).join("") + "</div>";
-      el.appendChild(box);
+      var sug = searchResults.querySelector(".search-suggest");
+      if (sug) searchResults.insertBefore(box, sug.nextSibling);
+      else el.appendChild(box);
       box.querySelectorAll(".search-chip").forEach(function (b) {
         b.addEventListener("click", function () { applyQuery(b.getAttribute("data-q")); });
       });
     });
   }
+  function bindQuickPanel() {
+    searchResults.querySelectorAll(".search-chip").forEach(function (b) {
+      b.addEventListener("click", function () { applyQuery(b.getAttribute("data-q")); });
+    });
+    searchResults.querySelectorAll('[data-act="clear-history"]').forEach(function (b) {
+      b.addEventListener("click", function () {
+        try { localStorage.removeItem(SEARCH_HISTORY_KEY); } catch (e) {}
+        renderQuickPanel();
+        if (searchInput) searchInput.focus();
+      });
+    });
+  }
   function renderQuickPanel() {
     var seq = ++searchSeq;
-    var lang = isZhPage() ? "zh" : "en";
+    var lang = pageLang(), zh = lang === "zh";
     var parts = [], hist = getHistory();
     if (hist.length) {
-      parts.push('<div class="search-panel-section"><div class="search-panel-title">' + (lang === "zh" ? "最近搜索" : "Recent searches") +
-        '</div><div class="search-chips">' + hist.map(function (w) { return '<button type="button" class="search-chip" data-q="' + escHtml(w) + '">' + escHtml(w) + "</button>"; }).join("") + "</div></div>");
+      parts.push('<div class="search-panel-section"><div class="search-panel-head"><div class="search-panel-title">' + (zh ? "最近搜索" : "Recent searches") +
+        '</div><button type="button" class="search-hist-clear" data-act="clear-history">' + (zh ? "清除" : "Clear") + "</button></div>" +
+        '<div class="search-chips">' + hist.map(function (w) { return '<button type="button" class="search-chip" data-q="' + escHtml(w) + '">' + escHtml(w) + "</button>"; }).join("") + "</div></div>");
     }
     getQuick().then(function (d) {
       if (seq !== searchSeq) return;
@@ -342,18 +564,22 @@
       var recent = (d.recent || []).filter(function (r) { return r.lang === lang; }).slice(0, 5);
       var html = "";
       if (hot.length) {
-        html += '<div class="search-panel-section"><div class="search-panel-title">' + (lang === "zh" ? "热门搜索" : "Popular searches") + '</div><div class="search-chips">' +
+        html += '<div class="search-panel-section"><div class="search-panel-title">' + (zh ? "热门搜索" : "Popular searches") + '</div><div class="search-chips">' +
           hot.map(function (w) { return '<button type="button" class="search-chip" data-q="' + escHtml(w) + '">' + escHtml(w) + "</button>"; }).join("") + "</div></div>";
       }
       if (recent.length) {
-        html += '<div class="search-panel-section"><div class="search-panel-title">' + (lang === "zh" ? "最近更新" : "Recently updated") + "</div>" +
+        html += '<div class="search-panel-section"><div class="search-panel-title">' + (zh ? "最近更新" : "Recently updated") + "</div>" +
           recent.map(function (r) { return '<a class="search-recent-item" href="' + escHtml(r.href) + '">' + escHtml(r.title) + "</a>"; }).join("") + "</div>";
       }
       searchResults.innerHTML = parts.join("") + html;
       searchResults.style.display = searchResults.innerHTML ? "block" : "none";
-      searchResults.querySelectorAll(".search-chip").forEach(function (b) {
-        b.addEventListener("click", function () { applyQuery(b.getAttribute("data-q")); });
-      });
+      if (searchInput) {
+        searchInput.setAttribute("aria-expanded", searchResults.style.display === "block" ? "true" : "false");
+        searchInput.removeAttribute("aria-activedescendant");
+      }
+      lastHits = [];
+      activeIdx = -1;
+      bindQuickPanel();
     });
   }
   function getHistory() {
@@ -379,40 +605,58 @@
     searchInput.focus();
     doSearch(q);
   }
-  function doSearch(raw) {
-    var seq = ++searchSeq;
-    var q = normText(raw);
-    if (IS_SEARCH_PAGE) {
-      try {
-        var clean = String(raw || "").trim();
-        history.replaceState(null, "", location.pathname + (clean ? "?q=" + encodeURIComponent(clean) : ""));
-      } catch (e) { /* 隐私模式或 file:// 下忽略 */ }
+  function syncSearchUrl(raw) {
+    if (!IS_SEARCH_PAGE) return;
+    var clean = String(raw || "").trim();
+    try {
+      history.replaceState(null, "", location.pathname + (clean ? "?q=" + encodeURIComponent(clean) : ""));
+    } catch (e) { /* 隐私模式或 file:// 下忽略 */ }
+    var lb = document.querySelector(".lang-btn");
+    if (lb) {
+      var base = location.pathname.indexOf("/en/") !== -1 ? "/search/" : "/search/en/";
+      lb.setAttribute("href", base + (clean ? "?q=" + encodeURIComponent(clean) : ""));
     }
-    if (!q) { renderQuickPanel(); return; }
-    var rawTokens = String(raw).toLowerCase().split(/[\s,.;:!?()\[\]{}<>"'`~@#$%^&*+=|\\\/_-]+/).filter(function (x) { return x.length > 0; });
-    var baseTokens = q.split(" ").filter(Boolean);
-    var groups = baseTokens.map(expandToken);
+  }
+  function settleSearch(seq, ctx, pool, soft) {
+    if (seq !== searchSeq) return;
+    lastCtx = ctx;
+    lastPool = pool;
+    if (!soft) {
+      activeFilter = "all";
+      renderPool();
+      return;
+    }
+    // 后台补齐另一语言索引后：仅当结果数量或列表发生变化时才重绘，避免打断键盘选择
+    var filtered = activeFilter === "all" ? pool : pool.filter(function (x) { return groupOfHit(x.hit) === activeFilter; });
+    var limit = IS_SEARCH_PAGE ? 100 : 20;
+    var sig = pool.length + "|" + activeFilter + "|" + filtered.slice(0, limit).map(function (x) { return itemHref(x.hit.raw); }).join(",");
+    if (sig === lastRenderedSig) return;
+    renderPool();
+  }
+  function doSearch(raw, soft) {
+    var seq = ++searchSeq;
+    lastQueryRaw = String(raw == null ? "" : raw);
+    var ctx = buildContext(raw);
+    if (IS_SEARCH_PAGE) syncSearchUrl(raw);
+    if (!ctx.q) {
+      lastCtx = null; lastPool = []; activeFilter = "all"; lastRenderedSig = "";
+      renderQuickPanel();
+      return;
+    }
     getSearchIndex().then(function (data) {
       if (seq !== searchSeq) return;
-      var pageLang = isZhPage() ? "zh" : "en";
-      var all = [], any = [];
-      for (var i = 0; i < data.length; i++) {
-        var sc = scoreHit(data[i], groups, q);
-        if (sc === null) continue;
-        // 同语言轻微加权，避免中英同类页面互相压过；精确匹配仍由基础分决定
-        sc = Math.round(sc * (itemLangOf(data[i].raw.section) === pageLang ? 1.12 : 0.96));
-        var item = { hit: data[i], sc: sc };
-        any.push(item);
-        if (groups.every(function (gs) { return gs.some(function (t) { return data[i].t.indexOf(t) !== -1 || data[i].c.indexOf(t) !== -1 || data[i].x.indexOf(t) !== -1; }); })) all.push(item);
+      var pool = runSearch(data, ctx);
+      if (!pool.length && !searchAll && !soft) {
+        // 当前语言没命中：等另一语言索引补齐后再判定是否真无结果，避免短暂误报「没有结果」
+        searchResults.innerHTML = '<div class="search-empty">' + (isZhPage() ? "正在搜索全部内容…" : "Searching all content…") + "</div>";
+        searchResults.style.display = "block";
+        loadSecondaryIndex().then(function () {
+          if (seq !== searchSeq) return;
+          settleSearch(seq, ctx, runSearch(data, ctx), false);
+        });
+        return;
       }
-      var pool = all.length ? all : any;
-      pool.sort(function (a, b) {
-        if (b.sc !== a.sc) return b.sc - a.sc;
-        var la = a.hit.raw.title.length, lb = b.hit.raw.title.length;
-        if (la !== lb) return la - lb;
-        return String(a.hit.raw.id).localeCompare(String(b.hit.raw.id));
-      });
-      renderHits(pool.slice(0, IS_SEARCH_PAGE ? 100 : 20), raw, rawTokens, pool.length);
+      settleSearch(seq, ctx, pool, !!soft);
     }).catch(function () {
       if (seq !== searchSeq) return;
       searchResults.innerHTML = '<div class="search-empty">' + (isZhPage() ? "搜索索引加载失败，请检查网络后重试" : "Failed to load the search index. Check your connection and retry.") + "</div>";
@@ -430,20 +674,38 @@
       items[i].setAttribute("aria-selected", i === idx ? "true" : "false");
     }
     items[idx].scrollIntoView({ block: "nearest" });
+    if (searchInput) searchInput.setAttribute("aria-activedescendant", items[idx].id || "");
   }
 
   if (searchInput) {
+    searchInput.setAttribute("role", "combobox");
+    searchInput.setAttribute("aria-autocomplete", "list");
+    searchInput.setAttribute("aria-expanded", "false");
+    searchInput.setAttribute("aria-controls", "searchResults");
+    if (searchResults) searchResults.setAttribute("role", "listbox");
+    var composing = false;
+    searchInput.addEventListener("compositionstart", function () { composing = true; });
+    searchInput.addEventListener("compositionend", function () {
+      composing = false;
+      searchClear.style.display = searchInput.value ? "block" : "none";
+      clearTimeout(searchTimer);
+      var val = searchInput.value;
+      searchTimer = setTimeout(function () { doSearch(val); }, 60);
+    });
     searchInput.addEventListener("focus", function () {
       if (!searchInput.value.trim()) renderQuickPanel();
-      if (!searchIndex) getSearchIndex().catch(function () {});
+      if (!searchLoaded.primary) getSearchIndex().catch(function () {});
     });
-    searchInput.addEventListener("input", function () {
+    searchInput.addEventListener("input", function (e) {
       var v = searchInput.value;
       searchClear.style.display = v ? "block" : "none";
+      // 中文输入法合成过程中不触发搜索，避免拿拼音字母当关键词
+      if (composing || (e && e.isComposing)) return;
       clearTimeout(searchTimer);
       searchTimer = setTimeout(function () { doSearch(v); }, 120);
     });
     searchInput.addEventListener("keydown", function (e) {
+      if (e.isComposing || composing) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         if (!lastHits.length) return;
         e.preventDefault();
@@ -462,6 +724,8 @@
           renderQuickPanel();
         } else {
           searchResults.style.display = "none";
+          searchInput.setAttribute("aria-expanded", "false");
+          searchInput.removeAttribute("aria-activedescendant");
         }
       }
     });
@@ -472,6 +736,12 @@
       renderQuickPanel();
     });
     searchResults.addEventListener("click", function (e) {
+      var flt = e.target.closest ? e.target.closest(".search-filter") : null;
+      if (flt) {
+        activeFilter = flt.getAttribute("data-group") || "all";
+        renderPool();
+        return;
+      }
       var el = e.target.closest ? e.target.closest(".search-result-item") : null;
       if (!el) return;
       pushHistory(searchInput.value);
@@ -479,7 +749,11 @@
     });
     document.addEventListener("click", function (e) {
       if (IS_SEARCH_PAGE) return;
-      if (!e.target.closest(".search-box") && !e.target.closest(".search-results")) searchResults.style.display = "none";
+      if (!e.target.closest(".search-box") && !e.target.closest(".search-results")) {
+        searchResults.style.display = "none";
+        searchInput.setAttribute("aria-expanded", "false");
+        searchInput.removeAttribute("aria-activedescendant");
+      }
     });
     if (IS_SEARCH_PAGE) {
       var initQ = "";
@@ -492,9 +766,26 @@
         renderQuickPanel();
       }
     }
-    // 空闲时预取索引，首次搜索零等待（不抢首屏）
-    setTimeout(function () { if (!searchIndex) getSearchIndex().catch(function () {}); }, 4500);
+    // 空闲时预取当前语言索引，首次搜索零等待（不抢首屏）
+    setTimeout(function () { if (!searchLoaded.primary) getSearchIndex().catch(function () {}); }, 4500);
   }
+
+  // 快捷键：/ 或 Ctrl+K（⌘K）聚焦搜索框；文档页移动端自动展开侧边栏
+  document.addEventListener("keydown", function (e) {
+    if (!searchInput) return;
+    var key = String(e.key || "").toLowerCase();
+    var isK = (e.ctrlKey || e.metaKey) && !e.altKey && key === "k";
+    var isSlash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (!isK && !isSlash) return;
+    if (isSlash) {
+      var t = e.target || {}, tag = (t.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || t.isContentEditable) return;
+    }
+    e.preventDefault();
+    if (isSlash && sidebar && window.innerWidth <= 768 && !sidebar.classList.contains("open") && typeof openSidebar === "function") openSidebar(true);
+    searchInput.focus();
+    if (isK) { try { searchInput.select(); } catch (err) {} }
+  });
 
   // ---------- 平滑锚点 (页面内 #h-x) ----------
   document.querySelectorAll('a[href^="#"]').forEach(function (a) {
