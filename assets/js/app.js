@@ -191,6 +191,12 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  function searchSource() { return IS_HOME ? "home" : (IS_SEARCH_PAGE ? "search_page" : "sidebar"); }
+  function trackEvent(name, params) {
+    if (typeof window.gtag !== "function") return;
+    try { window.gtag("event", name, params || {}); } catch (e) {}
+  }
+  function trackTerm() { return String(lastCtx && lastCtx.raw || searchInput && searchInput.value || "").trim().slice(0, 80); }
   function normText(s) {
     s = String(s == null ? "" : s).toLowerCase();
     s = s.replace(/[\uFF01-\uFF5E]/g, function (c) {
@@ -683,13 +689,16 @@
   function syncSearchUrl(raw) {
     if (!IS_SEARCH_PAGE) return;
     var clean = String(raw || "").trim();
+    // 先读取 ai=1 再改写 URL，避免 replaceState 抹掉标记导致语言切换丢失高亮
+    var aiFlag = "";
+    try { if (new URLSearchParams(location.search).get("ai") === "1") aiFlag = "&ai=1"; } catch (e) {}
     try {
-      history.replaceState(null, "", location.pathname + (clean ? "?q=" + encodeURIComponent(clean) : ""));
+      history.replaceState(null, "", location.pathname + (clean ? "?q=" + encodeURIComponent(clean) : "") + aiFlag);
     } catch (e) { /* 隐私模式或 file:// 下忽略 */ }
     var lb = document.querySelector(".lang-btn");
     if (lb) {
       var base = location.pathname.indexOf("/en/") !== -1 ? "/search/" : "/search/en/";
-      lb.setAttribute("href", base + (clean ? "?q=" + encodeURIComponent(clean) : ""));
+      lb.setAttribute("href", base + (clean ? "?q=" + encodeURIComponent(clean) : "") + aiFlag);
     }
   }
   function settleSearch(seq, ctx, pool, soft) {
@@ -698,6 +707,12 @@
     lastPool = pool;
     if (!soft) {
       activeFilter = "all";
+      trackEvent("site_search", {
+        search_term: String(ctx.raw || "").trim().slice(0, 80),
+        source: searchSource(),
+        result_count: pool.length,
+        quick_answer: !!matchQuickAnswer(ctx.raw)
+      });
       renderPool();
       return;
     }
@@ -796,10 +811,24 @@
           window.location.href = (activeIdx >= 0 && lastHits[activeIdx])
             ? lastHits[activeIdx].href
             : searchBaseUrl(HOME_LANG) + encodeURIComponent(q);
+        } else if (IS_SEARCH_PAGE) {
+          if (!q) return;
+          e.preventDefault();
+          pushHistory(q);
+          if (activeIdx >= 0 && lastHits[activeIdx]) {
+            trackEvent("site_search_click", { position: activeIdx + 1, search_term: q.slice(0, 80), href: lastHits[activeIdx].href });
+            window.location.href = lastHits[activeIdx].href;
+          } else {
+            // 搜索页改词后回车应刷新当前结果，而不是直接跳到第一条
+            clearTimeout(searchTimer);
+            doSearch(q);
+            if (searchResults && searchResults.scrollIntoView) searchResults.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
         } else if (lastHits.length) {
           e.preventDefault();
           var idx = activeIdx >= 0 ? activeIdx : 0;
           pushHistory(searchInput.value);
+          trackEvent("site_search_click", { position: idx + 1, search_term: String(searchInput.value || "").trim().slice(0, 80), href: lastHits[idx].href });
           window.location.href = lastHits[idx].href;
         }
       } else if (e.key === "Escape") {
@@ -824,12 +853,22 @@
       var flt = e.target.closest ? e.target.closest(".search-filter") : null;
       if (flt) {
         activeFilter = flt.getAttribute("data-group") || "all";
+        trackEvent("site_search_filter", { filter: activeFilter, source: searchSource(), search_term: trackTerm() });
         renderPool();
+        return;
+      }
+      var qa = e.target.closest ? e.target.closest(".search-qa-links a") : null;
+      if (qa) {
+        trackEvent("site_search_qa_click", { href: qa.getAttribute("href"), search_term: trackTerm(), source: searchSource() });
         return;
       }
       var el = e.target.closest ? e.target.closest(".search-result-item") : null;
       if (!el) return;
       pushHistory(searchInput.value);
+      trackEvent("site_search_click", {
+        position: parseInt(el.getAttribute("data-idx"), 10) + 1,
+        search_term: trackTerm(), href: el.getAttribute("data-href"), source: searchSource()
+      });
       window.location.href = el.getAttribute("data-href");
     });
     document.addEventListener("click", function (e) {
@@ -852,8 +891,15 @@
         renderQuickPanel();
       }
     }
-    // 空闲时预取索引，首次搜索零等待（不抢首屏；首页一次性预取双语）
-    setTimeout(function () { if (!searchLoaded.primary) getSearchIndex().catch(function () {}); }, IS_HOME ? 1600 : 4500);
+    // 空闲时预取索引，首次搜索零等待（不抢首屏；移动端/省流量模式延后，避免首屏后立刻下载双语索引）
+    var prefetchDelay = IS_HOME ? 1600 : 4500;
+    try {
+      var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && conn.saveData) prefetchDelay = 8000;
+      else if (IS_HOME && window.innerWidth <= 560) prefetchDelay = 4500;
+      else if (IS_HOME && conn && /2g|3g/.test(conn.effectiveType || "")) prefetchDelay = 4500;
+    } catch (e) {}
+    setTimeout(function () { if (!searchLoaded.primary) getSearchIndex().catch(function () {}); }, prefetchDelay);
   }
 
   // 首页专属：表单提交、AI 问答入口、热门词 chips
