@@ -933,7 +933,7 @@ function renderPage(page) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=11"></script>
+  <script src="/assets/js/app.js?v=13"></script>
 </body>
 </html>`;
   return html;
@@ -1614,7 +1614,7 @@ function renderLanding() {
   <div id="homePageFlag" hidden></div>
 
   ${renderFooter('zh')}
-  <script src="/assets/js/app.js?v=11"></script>
+  <script src="/assets/js/app.js?v=13"></script>
 </body>
 </html>`;
   return html;
@@ -1725,7 +1725,7 @@ function renderAbout() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=11"></script>
+  <script src="/assets/js/app.js?v=13"></script>
 </body>
 </html>`;
   return html;
@@ -1796,7 +1796,7 @@ function render404() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=11"></script>
+  <script src="/assets/js/app.js?v=13"></script>
 </body>
 </html>`;
   return html;
@@ -2064,7 +2064,7 @@ function renderSearchPage(lang) {
       <p class="search-page-tip">${isZh ? '搜索范围：中文/英文文档、教学视频、实战指南、场景模板、软件下载、产品选型与在线工具。' : 'Scope: documentation, tutorial videos, guides, scenario templates, downloads, product selection and online tools.'}</p>
     </div>
   </main>
-  <script src="/assets/js/app.js?v=11"></script>
+  <script src="/assets/js/app.js?v=13"></script>
 </body>
 </html>`;
 }
@@ -2122,7 +2122,12 @@ const QA_DOC_PAIRS = {
   firmware: ['153', '155'], firmwareDl: ['65', '76'], noPicture: ['296', '297'],
   sdHdd: ['292', '294'], gpsFix: ['293', '295'], standby: ['711', '712'],
   port: ['351', '689'], register: ['109', '129'], adas: ['681', '682'],
-  qr: ['674', '675'], net4g: ['195', '199'], time: ['183', '186'], recMode: ['203', '206']
+  qr: ['674', '675'], net4g: ['195', '199'], time: ['183', '186'], recMode: ['203', '206'],
+  wifiFail: ['98', '99'], wifiOther: ['364', '667'], wifiCfg: ['197', '201'],
+  playback: ['221', '223'], player: ['161', '162'], power: ['172', '181'],
+  serialBox: ['256', '258'], serial232: ['270', '271'],
+  ioIn: ['225', '228'], ioLink: ['226', '229'], bsdCalib: ['93', '94'],
+  temp: ['243', '244'], pttRemote: ['328', '329'], pttLocal: ['141', '142']
 };
 function qaLink(key) {
   const p = QA_DOC_PAIRS[key];
@@ -2169,7 +2174,15 @@ const QA_EXTRA = [
   { id: 'platform-register', keys: ['平台注册', '注册平台', '无法注册', 'platform registration'], title_zh: '平台注册配置', title_en: 'Platform registration', linkKeys: ['register', 'port'] },
   { id: 'adas-auth', keys: ['adas', 'dsm', 'bsd', '主动安全', '授权'], title_zh: 'ADAS / DSM / BSD 授权与安装', title_en: 'ADAS / DSM / BSD authorization', linkKeys: ['adas'] },
   { id: 'network-4g', keys: ['4g', '5g', 'sim卡', 'apn', '网络配置'], title_zh: '4G / 5G 网络配置', title_en: '4G / 5G network configuration', linkKeys: ['net4g'] },
-  { id: 'time-sync', keys: ['校时', '时区', '时间不对', 'time zone', 'automatic time'], title_zh: '时间、时区与自动校时', title_en: 'Time, time zone and auto sync', linkKeys: ['time'] }
+  { id: 'time-sync', keys: ['校时', '时区', '时间不对', 'time zone', 'automatic time'], title_zh: '时间、时区与自动校时', title_en: 'Time, time zone and auto sync', linkKeys: ['time'] },
+  { id: 'wifi', keys: ['wifi连不上', '连不上wifi', 'wifi无法连接', '无线连接', 'wifi', 'wi-fi', 'unable to connect wifi'], title_zh: 'WiFi 无法连接排查', title_en: 'WiFi connection troubleshooting', linkKeys: ['wifiFail', 'wifiOther', 'wifiCfg'] },
+  { id: 'playback', keys: ['录像回放', '回放', '下载录像', '查看录像', 'video playback', 'playback'], title_zh: '录像回放与播放器', title_en: 'Video playback and player', linkKeys: ['playback', 'player'] },
+  { id: 'power', keys: ['电源线', '接线', '供电', '反复重启', '重启', 'power cord', 'power supply', 'reboot'], title_zh: '电源接线与供电', title_en: 'Power cord installation', linkKeys: ['power'] },
+  { id: 'serial', keys: ['串口', '232', '485', 'rs232', 'rs485', 'serial port'], title_zh: '串口扩展盒与 232 透传', title_en: 'Serial port box and 232 transparent transmission', linkKeys: ['serialBox', 'serial232'] },
+  { id: 'io-alarm', keys: ['io报警', '报警输入', '报警联动', 'alarm input', 'io alarm'], title_zh: 'IO 报警输入与联动', title_en: 'IO alarm input and linkage', linkKeys: ['ioIn', 'ioLink'] },
+  { id: 'bsd-calib', keys: ['bsd标定', '盲区标定', '画不规则线条', 'bsd calibration'], title_zh: 'BSD 盲区标定说明', title_en: 'AI BSD calibration instructions', linkKeys: ['bsdCalib'] },
+  { id: 'temperature', keys: ['温度传感器', '冷链', '温度', 'temperature sensor', 'cold chain'], title_zh: '温度传感器配置', title_en: 'Temperature sensor configuration', linkKeys: ['temp'] },
+  { id: 'ptt', keys: ['对讲', 'ptt', 'intercom'], title_zh: 'PTT 对讲注册配置', title_en: 'PTT intercom registration', linkKeys: ['pttRemote', 'pttLocal'] }
 ];
 for (const e of QA_EXTRA) {
   const links = e.linkKeys.map(qaLink).filter(Boolean);

@@ -167,7 +167,9 @@
     ["超速", "速度报警", "速度", "speed"],
     ["sos", "劫警", "紧急报警", "emergency"],
     ["温度", "冷链", "温感", "temperature"],
-    ["ota", "upgrade", "firmware", "升级"]
+    ["ota", "upgrade", "firmware", "升级"],
+    ["wifi", "wi-fi", "无线", "wlan"],
+    ["回放", "录像回放", "playback", "video playback"]
   ];
   var SEARCH_HISTORY_KEY = "mdvr-search-history";
   var IS_SEARCH_PAGE = !!document.getElementById("searchPageFlag");
@@ -614,7 +616,14 @@
       if (sug) searchResults.insertBefore(box, sug.nextSibling);
       else el.appendChild(box);
       box.querySelectorAll(".search-chip").forEach(function (b) {
-        b.addEventListener("click", function () { applyQuery(b.getAttribute("data-q")); });
+        b.addEventListener("click", function () {
+          var w = b.getAttribute("data-q");
+          if (IS_HOME) {
+            pushHistory(w);
+            trackEvent("site_search_hot", { search_term: w, source: "home" });
+            window.location.href = searchBaseUrl(HOME_LANG) + encodeURIComponent(w);
+          } else applyQuery(w);
+        });
       });
     });
   }
@@ -902,8 +911,25 @@
     setTimeout(function () { if (!searchLoaded.primary) getSearchIndex().catch(function () {}); }, prefetchDelay);
   }
 
-  // 首页专属：表单提交、AI 问答入口、热门词 chips
+  // 首页专属：表单提交、AI 问答入口、热门词 chips、?q= 直达
   if (IS_HOME) {
+    try {
+      var hp = new URLSearchParams(location.search);
+      var hq = (hp.get("q") || "").trim();
+      if (hq) {
+        pushHistory(hq);
+        window.location.replace(searchBaseUrl(HOME_LANG) + encodeURIComponent(hq) + (hp.get("ai") === "1" ? "&ai=1" : ""));
+      }
+    } catch (e) {}
+    function homeHotClick(b) {
+      var q = b.getAttribute("data-q") || "";
+      pushHistory(q);
+      trackEvent("site_search_hot", { search_term: q, source: "home" });
+      window.location.href = searchBaseUrl(HOME_LANG) + encodeURIComponent(q);
+    }
+    document.querySelectorAll("#homeHotChips .search-chip").forEach(function (b) {
+      b.addEventListener("click", function () { homeHotClick(b); });
+    });
     if (HOME_LANG === "en") {
       if (searchInput) {
         searchInput.placeholder = "Search MDVR issues, setup, models…";
@@ -933,7 +959,7 @@
           return '<button type="button" class="search-chip" data-q="' + escHtml(w) + '">' + escHtml(w) + "</button>";
         }).join("");
       box.querySelectorAll(".search-chip").forEach(function (b) {
-        b.addEventListener("click", function () { applyQuery(b.getAttribute("data-q")); });
+        b.addEventListener("click", function () { homeHotClick(b); });
       });
     });
   }
