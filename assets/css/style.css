@@ -1962,3 +1962,58 @@ body.sidebar-open {
   .search-page-wrap { padding: 22px 14px 48px; }
   .search-page-title { font-size: 22px; }
 }
+
+/* 首页搜索框（仿 Google/Baidu 用法，仅搜本站） */
+.home-search-wrap { position: relative; width: 100%; max-width: 620px; }
+.home-search-form { position: relative; }
+.home-search-box { padding: 0; position: relative; }
+.home-search-box .search-icon { left: 18px; top: 16px; }
+.home-search-box input {
+  padding: 13px 190px 13px 46px; font-size: 15px; border-radius: 999px;
+  background: var(--color-bg); box-shadow: 0 2px 12px var(--color-shadow);
+}
+.home-search-box input:focus { box-shadow: 0 0 0 3px var(--color-primary-light), 0 2px 12px var(--color-shadow); }
+.home-search-box .search-clear { right: 152px; top: 12px; }
+.home-search-actions { position: absolute; right: 6px; top: 6px; display: flex; gap: 6px; }
+.home-ai-btn, .home-search-btn {
+  border-radius: 999px; font-size: 13px; padding: 7px 14px; cursor: pointer;
+  font-family: var(--font-sans); transition: all var(--transition); white-space: nowrap;
+}
+.home-ai-btn { border: 1px solid var(--color-border); background: var(--color-bg-tertiary); color: var(--color-text-secondary); }
+.home-ai-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.home-search-btn { border: 1px solid var(--color-primary); background: var(--color-primary); color: #fff; font-weight: 600; }
+.home-search-btn:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.search-results-home {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60;
+  padding: 8px; max-height: 460px; text-align: left;
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); box-shadow: 0 8px 28px var(--color-shadow);
+}
+.home-hot-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; }
+.home-hot-label { font-size: 12px; color: var(--color-text-light); margin-right: 2px; }
+@media (max-width: 560px) {
+  .landing { padding: 36px 16px 40px; gap: 20px; }
+  .home-search-box { padding-bottom: 44px; }
+  .home-search-box input { padding: 12px 40px 12px 42px; font-size: 14px; }
+  .home-search-box .search-icon { left: 14px; top: 13px; }
+  .home-search-box .search-clear { right: 10px; top: 11px; }
+  .home-search-actions { left: 0; right: 0; top: auto; bottom: 0; justify-content: flex-end; }
+  .home-ai-btn, .home-search-btn { padding: 6px 13px; font-size: 12.5px; }
+  .home-hot-chips { gap: 5px; }
+}
+/* AI 快速答案卡（P2 静态版，步骤与链接均来自站内核实内容） */
+.search-quick-answer {
+  margin: 6px 4px 10px; padding: 12px 14px; text-align: left;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+  border-left: 3px solid var(--color-primary); border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary-light) 45%, var(--color-bg));
+}
+.search-results-page .search-quick-answer { margin: 12px 14px; }
+.search-quick-answer.ai-focus { box-shadow: 0 0 0 3px var(--color-primary-light); }
+.search-qa-label { font-size: 11.5px; color: var(--color-primary); font-weight: 600; margin-bottom: 4px; }
+.search-qa-title { font-size: 14px; font-weight: 600; color: var(--color-text); margin-bottom: 6px; }
+.search-qa-steps { margin: 0 0 8px; padding-left: 20px; font-size: 13px; line-height: 1.7; color: var(--color-text-secondary); }
+.search-qa-steps li { margin-bottom: 2px; }
+.search-qa-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.search-qa-links a { font-size: 12.5px; color: var(--color-primary); text-decoration: none; }
+.search-qa-links a:hover { text-decoration: underline; }

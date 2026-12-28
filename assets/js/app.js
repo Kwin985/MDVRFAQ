@@ -171,6 +171,16 @@
   ];
   var SEARCH_HISTORY_KEY = "mdvr-search-history";
   var IS_SEARCH_PAGE = !!document.getElementById("searchPageFlag");
+  var IS_HOME = !!document.getElementById("homePageFlag");
+  var HOME_LANG = (function () {
+    try { var s = localStorage.getItem("mdvr-home-lang"); if (s === "zh" || s === "en") return s; } catch (e) {}
+    return (navigator.language || "zh").toLowerCase().indexOf("zh") === 0 ? "zh" : "en";
+  })();
+  var HOME_HOT_FALLBACK = {
+    zh: ["扫码配置", "不录像", "ADAS", "DSM", "BSD", "平台注册", "GPS", "升级固件"],
+    en: ["QR code", "not recording", "ADAS", "DSM", "BSD", "registration", "GPS", "firmware upgrade"]
+  };
+  var AI_QUICK = null, AI_QUICK_LOADING = null, AI_HIGHLIGHT = false;
   var searchIndex = [], searchLoaded = {}, searchAll = false, searchLoading = null, searchMore = null;
   var searchQuick = null;
   var searchSeq = 0, searchTimer = 0, activeIdx = -1, lastHits = [];
@@ -201,7 +211,8 @@
     return out;
   }
   function isZhPage() { return document.documentElement.lang.indexOf("zh") === 0; }
-  function pageLang() { return isZhPage() ? "zh" : "en"; }
+  function pageLang() { return IS_HOME ? HOME_LANG : (isZhPage() ? "zh" : "en"); }
+  function searchBaseUrl(lang) { return lang === "en" ? "/search/en/?q=" : "/search/?q="; }
   function itemLangOf(section) {
     if (section === "en_docs" || section === "en_videos" || section === "products_en" || section === "guides_en" ||
         section === "templates_en" || section === "downloads_en" || section === "tools_en" || section === "topics_en") return "en";
@@ -231,9 +242,11 @@
     }
   }
   function primarySections() {
+    if (IS_HOME) return SEARCH_SECTIONS.slice();
     return isZhPage() ? ["zh_docs", "zh_videos", "extra"] : ["en_docs", "en_videos", "extra"];
   }
   function secondarySections() {
+    if (IS_HOME) return [];
     return isZhPage() ? ["en_docs", "en_videos"] : ["zh_docs", "zh_videos"];
   }
   function getSearchIndex() {
@@ -242,10 +255,71 @@
     searchLoading = fetchSections(primarySections()).then(function (flat) {
       appendIndex(flat);
       searchLoaded.primary = true;
-      setTimeout(function () { loadSecondaryIndex(); }, 900);
+      // 首页一次性载入双语索引，实现全站双语混合加权；其他页在后台补齐另一语言
+      if (IS_HOME) searchAll = true;
+      else setTimeout(function () { loadSecondaryIndex(); }, 900);
       return searchIndex;
     }).catch(function (e) { searchLoading = null; throw e; });
     return searchLoading;
+  }
+  function getAiQuick() {
+    if (AI_QUICK) return Promise.resolve(AI_QUICK);
+    if (AI_QUICK_LOADING) return AI_QUICK_LOADING;
+    AI_QUICK_LOADING = fetch("/ai/quick-answers.json").then(function (r) {
+      return r.ok ? r.json() : { items: [] };
+    }).catch(function () { return { items: [] }; }).then(function (d) {
+      AI_QUICK = d; return d;
+    });
+    return AI_QUICK_LOADING;
+  }
+  function matchQuickAnswer(raw) {
+    if (!AI_QUICK || !AI_QUICK.items) return null;
+    var q = normText(raw);
+    if (q.length < 2) return null;
+    var best = null, bestScore = 0;
+    AI_QUICK.items.forEach(function (it) {
+      var score = 0;
+      (it.keys || []).forEach(function (k) {
+        var nk = normText(k);
+        if (!nk) return;
+        if (q === nk) score = Math.max(score, 100);
+        else if (q.indexOf(nk) !== -1 || nk.indexOf(q) !== -1) score = Math.max(score, 70 + Math.min(nk.length, 10));
+      });
+      var tzh = normText(it.title_zh), ten = normText(it.title_en);
+      if (tzh && (q.indexOf(tzh) !== -1 || tzh.indexOf(q) !== -1)) score = Math.max(score, 60);
+      if (ten && (q.indexOf(ten) !== -1 || ten.indexOf(q) !== -1)) score = Math.max(score, 60);
+      if (score > bestScore) { bestScore = score; best = it; }
+    });
+    return bestScore >= 60 ? best : null;
+  }
+  function renderQuickAnswerCard(raw) {
+    var it = matchQuickAnswer(raw);
+    if (!it) return "";
+    var zh = pageLang() === "zh";
+    var title = zh ? it.title_zh : it.title_en;
+    var steps = (zh ? it.steps_zh : it.steps_en) || [];
+    var links = it.links || [];
+    var out = '<div class="search-quick-answer' + (AI_HIGHLIGHT ? " ai-focus" : "") + '">' +
+      '<div class="search-qa-label">' + (zh ? "AI 快速答案 · 来自本站指南" : "AI quick answer · from site guides") + "</div>" +
+      '<div class="search-qa-title">' + escHtml(title) + "</div>";
+    if (steps.length) {
+      out += '<ol class="search-qa-steps">' + steps.map(function (s) { return "<li>" + escHtml(s) + "</li>"; }).join("") + "</ol>";
+    }
+    if (it.guide) {
+      out += '<div class="search-qa-links"><a href="' + escHtml(zh ? it.guide.zhHref : it.guide.enHref) + '">' +
+        (zh ? "阅读完整指南 →" : "Read the full guide →") + "</a>";
+      links.slice(0, 2).forEach(function (l) {
+        out += '<a href="' + escHtml(zh ? l.zhHref : l.enHref) + '">' + escHtml(zh ? l.zhTitle : l.enTitle) + " →</a>";
+      });
+      out += "</div>";
+    } else if (links.length) {
+      out += '<div class="search-qa-links">' + links.map(function (l) {
+        return '<a href="' + escHtml(zh ? l.zhHref : l.enHref) + '">' + escHtml(zh ? l.zhTitle : l.enTitle) + " →</a>";
+      }).join("") + "</div>";
+    }
+    out += "</div>";
+    AI_HIGHLIGHT = false;
+    return out;
   }
   function loadSecondaryIndex() {
     if (searchAll) return Promise.resolve(searchIndex);
@@ -392,14 +466,14 @@
   }
   function renderPool() {
     if (!lastCtx) return;
-    var zh = isZhPage();
+    var zh = pageLang() === "zh";
     var pool = lastPool || [];
     var counts = groupCounts(pool);
     var groups = Object.keys(counts).filter(function (g) { return counts[g] > 0; });
     groups.sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
     if (activeFilter !== "all" && !counts[activeFilter]) activeFilter = "all";
     var filtered = activeFilter === "all" ? pool : pool.filter(function (x) { return groupOfHit(x.hit) === activeFilter; });
-    var limit = IS_SEARCH_PAGE ? 100 : 20;
+    var limit = IS_SEARCH_PAGE ? 100 : (IS_HOME ? 8 : 20);
     var shown = filtered.slice(0, limit);
     activeIdx = -1;
     if (searchInput) {
@@ -413,7 +487,7 @@
     var countText = zh
       ? "找到 " + total + " 条结果" + (shownTotal < total ? "，当前显示 " + shownTotal + " 条" : "") + (shownTotal > shown.length ? "，列出前 " + shown.length + " 条" : "")
       : total + (total === 1 ? " result" : " results") + (shownTotal < total ? ", showing " + shownTotal : "") + (shownTotal > shown.length ? ", top " + shown.length + " listed" : "");
-    var html = '<div class="search-result-count" aria-live="polite">' + countText + "</div>";
+    var html = renderQuickAnswerCard(lastCtx.raw) + '<div class="search-result-count" aria-live="polite">' + countText + "</div>";
     if (groups.length > 1 && total >= 4) {
       html += '<div class="search-filters" role="group" aria-label="' + (zh ? "按类型筛选" : "Filter by type") + '">' +
         '<button type="button" class="search-filter' + (activeFilter === "all" ? " active" : "") + '" data-group="all">' + (zh ? "全部" : "All") + ' <span>' + total + "</span></button>" +
@@ -431,8 +505,9 @@
         "</div>";
     }).join("");
     if (!IS_SEARCH_PAGE && total > shown.length) {
-      html += '<a class="search-view-all" href="' + (zh ? "/search/?q=" : "/search/en/?q=") + encodeURIComponent(lastCtx.raw.trim()) + '">' +
-        (zh ? "查看全部 " + total + " 条结果 →" : "View all " + total + " results →") + "</a>";
+      var viewZh = IS_HOME ? HOME_LANG === "zh" : zh;
+      html += '<a class="search-view-all" href="' + searchBaseUrl(viewZh ? "zh" : "en") + encodeURIComponent(lastCtx.raw.trim()) + '">' +
+        (viewZh ? "查看全部 " + total + " 条结果 →" : "View all " + total + " results →") + "</a>";
     }
     searchResults.innerHTML = html;
     searchResults.style.display = "block";
@@ -493,9 +568,9 @@
     return out.slice(0, 3);
   }
   function renderNoResults() {
-    var zh = isZhPage();
+    var zh = pageLang() === "zh";
     var raw = lastCtx ? lastCtx.raw : "";
-    var html = '<div class="search-empty">' +
+    var html = renderQuickAnswerCard(raw) + '<div class="search-empty">' +
       (zh ? "没有找到和「" + escHtml(raw) + "」相关的结果" : "No results for “" + escHtml(raw) + "”") +
       '<div class="search-empty-tip">' + (zh ? "试试更短的关键词，或点下方热门搜索" : "Try a shorter keyword, or tap a popular search below") + "</div></div>";
     var sug = suggestClose(lastCtx, searchIndex);
@@ -643,8 +718,9 @@
       renderQuickPanel();
       return;
     }
-    getSearchIndex().then(function (data) {
+    Promise.all([getSearchIndex(), getAiQuick()]).then(function (res) {
       if (seq !== searchSeq) return;
+      var data = res[0];
       var pool = runSearch(data, ctx);
       if (!pool.length && !searchAll && !soft) {
         // 当前语言没命中：等另一语言索引补齐后再判定是否真无结果，避免短暂误报「没有结果」
@@ -711,7 +787,16 @@
         e.preventDefault();
         setActive(e.key === "ArrowDown" ? activeIdx + 1 : activeIdx - 1);
       } else if (e.key === "Enter") {
-        if (lastHits.length) {
+        var q = String(searchInput.value || "").trim();
+        if (IS_HOME) {
+          if (!q) return;
+          e.preventDefault();
+          pushHistory(q);
+          // 首页仿 Google/Baidu：回车默认进完整搜索页；用上下键选中某条后才直达该条
+          window.location.href = (activeIdx >= 0 && lastHits[activeIdx])
+            ? lastHits[activeIdx].href
+            : searchBaseUrl(HOME_LANG) + encodeURIComponent(q);
+        } else if (lastHits.length) {
           e.preventDefault();
           var idx = activeIdx >= 0 ? activeIdx : 0;
           pushHistory(searchInput.value);
@@ -749,15 +834,16 @@
     });
     document.addEventListener("click", function (e) {
       if (IS_SEARCH_PAGE) return;
-      if (!e.target.closest(".search-box") && !e.target.closest(".search-results")) {
+      if (!e.target.closest(".home-search-wrap") && !e.target.closest(".search-box") && !e.target.closest(".search-results")) {
         searchResults.style.display = "none";
         searchInput.setAttribute("aria-expanded", "false");
         searchInput.removeAttribute("aria-activedescendant");
       }
     });
     if (IS_SEARCH_PAGE) {
-      var initQ = "";
-      try { initQ = new URLSearchParams(location.search).get("q") || ""; } catch (e) {}
+      var initQ = "", params = {};
+      try { params = new URLSearchParams(location.search); initQ = params.get("q") || ""; } catch (e) {}
+      AI_HIGHLIGHT = params.get("ai") === "1";
       if (initQ) {
         searchInput.value = initQ;
         searchClear.style.display = "block";
@@ -766,8 +852,44 @@
         renderQuickPanel();
       }
     }
-    // 空闲时预取当前语言索引，首次搜索零等待（不抢首屏）
-    setTimeout(function () { if (!searchLoaded.primary) getSearchIndex().catch(function () {}); }, 4500);
+    // 空闲时预取索引，首次搜索零等待（不抢首屏；首页一次性预取双语）
+    setTimeout(function () { if (!searchLoaded.primary) getSearchIndex().catch(function () {}); }, IS_HOME ? 1600 : 4500);
+  }
+
+  // 首页专属：表单提交、AI 问答入口、热门词 chips
+  if (IS_HOME) {
+    if (HOME_LANG === "en") {
+      if (searchInput) {
+        searchInput.placeholder = "Search MDVR issues, setup, models…";
+        searchInput.setAttribute("aria-label", "Site search");
+      }
+      if (searchClear) searchClear.setAttribute("aria-label", "Clear");
+      var aiBtn = document.getElementById("homeAiBtn"), sbBtn = document.querySelector(".home-search-btn");
+      if (aiBtn) aiBtn.textContent = "Ask AI";
+      if (sbBtn) sbBtn.textContent = "Search";
+    }
+    function homeSubmit(ai) {
+      var q = (searchInput && String(searchInput.value || "").trim()) || "";
+      if (!q) { if (searchInput) searchInput.focus(); return; }
+      pushHistory(q);
+      window.location.href = searchBaseUrl(HOME_LANG) + encodeURIComponent(q) + (ai ? "&ai=1" : "");
+    }
+    var homeForm = document.getElementById("homeSearchForm");
+    if (homeForm) homeForm.addEventListener("submit", function (e) { e.preventDefault(); homeSubmit(false); });
+    var homeAiBtn = document.getElementById("homeAiBtn");
+    if (homeAiBtn) homeAiBtn.addEventListener("click", function () { homeSubmit(true); });
+    getQuick().then(function (d) {
+      var box = document.getElementById("homeHotChips");
+      if (!box) return;
+      var hot = (d.hot && d.hot[HOME_LANG]) || HOME_HOT_FALLBACK[HOME_LANG] || [];
+      box.innerHTML = '<span class="home-hot-label">' + (HOME_LANG === "zh" ? "热门搜索" : "Popular") + "</span>" +
+        hot.slice(0, 8).map(function (w) {
+          return '<button type="button" class="search-chip" data-q="' + escHtml(w) + '">' + escHtml(w) + "</button>";
+        }).join("");
+      box.querySelectorAll(".search-chip").forEach(function (b) {
+        b.addEventListener("click", function () { applyQuery(b.getAttribute("data-q")); });
+      });
+    });
   }
 
   // 快捷键：/ 或 Ctrl+K（⌘K）聚焦搜索框；文档页移动端自动展开侧边栏

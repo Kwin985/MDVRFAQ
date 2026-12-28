@@ -871,7 +871,7 @@ function renderPage(page) {
   ${ogImg ? `<meta property="og:image" content="${esc(ogImg.startsWith('http') ? ogImg : SITE_URL + ogImg)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   ${jsonLd(page, htmlContent, faq)}
 </head>
@@ -933,7 +933,7 @@ function renderPage(page) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=9"></script>
+  <script src="/assets/js/app.js?v=10"></script>
 </body>
 </html>`;
   return html;
@@ -1074,7 +1074,7 @@ function renderTopic(t, lang) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${ld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n  ')}
 </head>
@@ -1156,7 +1156,7 @@ function editorialShell(o) {
   <meta property="og:image" content="${SITE_URL}/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
   ${(o.ld || []).map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  ')}
 </head>
@@ -1500,6 +1500,11 @@ function renderDownload(t, lang) {
 }
 
 // ---------- 落地页 ----------
+const SEARCH_HOT = {
+  zh: ['扫码配置', '不录像', 'ADAS', 'DSM', 'BSD', '平台注册', 'GPS', '升级固件', '低功耗唤醒', '服务器端口'],
+  en: ['QR code', 'not recording', 'ADAS', 'DSM', 'BSD', 'registration', 'GPS', 'firmware upgrade', 'standby wake-up', 'server port'],
+};
+const SEARCH_RECENT_IDS = ['711', '712', '674', '675', '703', '704', '708', '709'];
 function renderLanding() {
   const zhDoc = firstPageOf('zh_docs'), enDoc = firstPageOf('en_docs');
   const zhVid = firstPageOf('zh_videos'), enVid = firstPageOf('en_videos');
@@ -1526,7 +1531,7 @@ function renderLanding() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'WebSite',
@@ -1534,7 +1539,7 @@ function renderLanding() {
     description: 'MDVR（车载录像机）使用指南与教学视频中心：设备配置、平台操作、故障排查、安装演示',
   })}</script>
   <style>
-    .landing{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:30px;padding:0 24px 56px;text-align:center;
+    .landing{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;gap:24px;padding:56px 24px 48px;text-align:center;
       background:linear-gradient(180deg, var(--color-primary-light, #eef2ff) 0%, var(--color-bg) 320px);}
     .landing h1{font-size:52px;line-height:1.1;font-weight:800;letter-spacing:-0.5px;margin-bottom:12px;color:var(--color-text);}
     .landing p{font-size:18px;line-height:1.6;color:var(--color-text-secondary);max-width:580px;}
@@ -1566,6 +1571,24 @@ function renderLanding() {
       <h1>${SITE_NAME}</h1>
       <p>MDVR / Mobile DVR 车载录像终端 · 使用指南与教学视频中心</p>
     </div>
+    <div class="home-search-wrap" id="homeSearchWrap">
+      <form class="home-search-form" id="homeSearchForm" role="search">
+        <div class="search-box home-search-box">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="搜 MDVR 故障、配置、型号…" autocomplete="off" aria-label="站内搜索">
+          <button type="button" class="search-clear" id="searchClear" style="display:none;" aria-label="清空">✕</button>
+          <div class="home-search-actions">
+            <button type="button" class="home-ai-btn" id="homeAiBtn">AI 问答</button>
+            <button type="submit" class="home-search-btn">站内搜索</button>
+          </div>
+        </div>
+        <div class="search-results search-results-home" id="searchResults" style="display:none;"></div>
+      </form>
+      <div class="home-hot-chips" id="homeHotChips">
+        <span class="home-hot-label">热门搜索</span>
+        ${SEARCH_HOT.zh.slice(0, 8).map((w) => `<button type="button" class="search-chip" data-q="${esc(w)}">${esc(w)}</button>`).join('')}
+      </div>
+    </div>
     <div class="lang-cards">
       <a class="lang-card" href="${esc(pageUrl('zh_docs', zhDoc))}"><div class="big">${esc(SECTION_META.zh_docs.label)}</div><div class="sub">${esc(SECTION_META.zh_docs.landingSub)}</div></a>
       <a class="lang-card" href="${esc(pageUrl('en_docs', enDoc))}"><div class="big">${esc(SECTION_META.en_docs.label)}</div><div class="sub">${esc(SECTION_META.en_docs.landingSub)}</div></a>
@@ -1588,8 +1611,10 @@ function renderLanding() {
       <a href="tel:+86${esc(CONTACT.phone)}">☎ +86 ${esc(CONTACT.phone)}</a>
     </div>
   </div>
+  <div id="homePageFlag" hidden></div>
 
   ${renderFooter('zh')}
+  <script src="/assets/js/app.js?v=10"></script>
 </body>
 </html>`;
   return html;
@@ -1643,7 +1668,7 @@ function renderAbout() {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${SITE_URL}/assets/og-cover.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <script type="application/ld+json">${JSON.stringify(orgLd)}</script>
   <script type="application/ld+json">${JSON.stringify(webPageLd)}</script>
@@ -1700,7 +1725,7 @@ function renderAbout() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=9"></script>
+  <script src="/assets/js/app.js?v=10"></script>
 </body>
 </html>`;
   return html;
@@ -1718,7 +1743,7 @@ function render404() {
   <meta name="theme-color" content="#ffffff" id="themeColorMeta">
   <title>页面不存在 - ${SITE_NAME}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 </head>
 <body>
@@ -1771,7 +1796,7 @@ function render404() {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 
-  <script src="/assets/js/app.js?v=9"></script>
+  <script src="/assets/js/app.js?v=10"></script>
 </body>
 </html>`;
   return html;
@@ -2006,7 +2031,7 @@ function renderSearchPage(lang) {
   <meta property="og:description" content="${desc}">
   <meta property="og:url" content="${canonical}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='4' width='18' height='14' rx='2' fill='%232563eb'/%3E%3Cline x1='3' y1='9' x2='21' y2='9' stroke='white' stroke-width='1.5'/%3E%3Cline x1='9' y1='20' x2='15' y2='20' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/assets/css/style.css?v=16">
+  <link rel="stylesheet" href="/assets/css/style.css?v=17">
   <script>try{var th=localStorage.getItem('theme');if(th)document.documentElement.setAttribute('data-theme',th);}catch(e){}</script>
 </head>
 <body class="search-page">
@@ -2039,7 +2064,7 @@ function renderSearchPage(lang) {
       <p class="search-page-tip">${isZh ? '搜索范围：中文/英文文档、教学视频、实战指南、场景模板、软件下载、产品选型与在线工具。' : 'Scope: documentation, tutorial videos, guides, scenario templates, downloads, product selection and online tools.'}</p>
     </div>
   </main>
-  <script src="/assets/js/app.js?v=9"></script>
+  <script src="/assets/js/app.js?v=10"></script>
 </body>
 </html>`;
 }
@@ -2085,17 +2110,77 @@ for (const s of SEARCH_SECTIONS) {
 console.log(`   搜索索引: ${searchTotal} 条 -> dist/search/ (按板块拆分)`);
 
 // 搜索快捷入口：空输入时的热门词 + 最近更新（给新页导流）
-const SEARCH_HOT = {
-  zh: ['扫码配置', '不录像', 'ADAS', 'DSM', 'BSD', '平台注册', 'GPS', '升级固件', '低功耗唤醒', '服务器端口'],
-  en: ['QR code', 'not recording', 'ADAS', 'DSM', 'BSD', 'registration', 'GPS', 'firmware upgrade', 'standby wake-up', 'server port'],
-};
-const SEARCH_RECENT_IDS = ['711', '712', '674', '675', '703', '704', '708', '709'];
 const searchRecent = SEARCH_RECENT_IDS.map((id) => pages[id]).filter(Boolean).map((p) => ({
   title: p.title,
   href: pageUrl(p.section, p.id),
   lang: SECTION_META[p.section].lang,
 }));
 writeFile('search/quick.json', JSON.stringify({ hot: SEARCH_HOT, recent: searchRecent }));
+
+// AI 快速答案（P2 静态版）：步骤逐字取自实战指南 tldr，链接全部指向构建期核实过的站内文档，零外部依赖、零幻觉
+const QA_DOC_PAIRS = {
+  firmware: ['153', '155'], firmwareDl: ['65', '76'], noPicture: ['296', '297'],
+  sdHdd: ['292', '294'], gpsFix: ['293', '295'], standby: ['711', '712'],
+  port: ['351', '689'], register: ['109', '129'], adas: ['681', '682'],
+  qr: ['674', '675'], net4g: ['195', '199'], time: ['183', '186'], recMode: ['203', '206']
+};
+function qaLink(key) {
+  const p = QA_DOC_PAIRS[key];
+  if (!p) return null;
+  const zhp = pages[p[0]], enp = pages[p[1]];
+  if (!zhp || !enp) return null;
+  return {
+    zhTitle: zhp.title, enTitle: enp.title,
+    zhHref: pageUrl(zhp.section, zhp.id), enHref: pageUrl(enp.section, enp.id)
+  };
+}
+const QA_GUIDE_KEYS = {
+  'mdvr-not-recording': ['不录像', '没录像', '无录像', '录像丢失', '无法录像', 'not recording', 'no recording', 'missing footage'],
+  'mdvr-offline': ['无法上线', '不上线', '掉线', '离线', '无法连接', '不在线', 'offline', 'not online', 'disconnect', 'cannot connect'],
+  'mdvr-gps-drift': ['gps漂移', '定位不准', '定位偏移', '不定位', '无定位', 'gps drift', 'inaccurate positioning', 'no gps'],
+  'mdvr-config-workflow': ['扫码配置', '扫码', '二维码', 'qr code', '配置流程', '参数生成', '快速上线', 'how to configure'],
+  'mdvr-selection': ['怎么选', '选哪款', '4路还是8路', '选型', '4-channel vs 8-channel', 'how to choose']
+};
+const QA_GUIDE_LINKS = {
+  'mdvr-not-recording': ['recMode', 'sdHdd'],
+  'mdvr-offline': ['register', 'net4g', 'port'],
+  'mdvr-gps-drift': ['gpsFix'],
+  'mdvr-config-workflow': ['qr', 'register'],
+  'mdvr-selection': ['adas']
+};
+const aiQuickItems = [];
+for (const g of GUIDE_LIST) {
+  if (g.draft || !QA_GUIDE_KEYS[g.slug]) continue;
+  aiQuickItems.push({
+    id: g.slug, keys: QA_GUIDE_KEYS[g.slug],
+    title_zh: g.zh.title, title_en: g.en.title,
+    steps_zh: g.zh.tldr || [], steps_en: g.en.tldr || [],
+    guide: { zhTitle: g.zh.title, enTitle: g.en.title, zhHref: `/guides/${g.slug}/`, enHref: `/guides/en/${g.slug}/` },
+    links: (QA_GUIDE_LINKS[g.slug] || []).map(qaLink).filter(Boolean)
+  });
+}
+const QA_EXTRA = [
+  { id: 'firmware', keys: ['固件升级', '升级固件', '刷固件', 'firmware upgrade', 'upgrade firmware'], title_zh: '固件升级方式', title_en: 'Firmware upgrade methods', linkKeys: ['firmware', 'firmwareDl'] },
+  { id: 'no-picture', keys: ['无画面', '黑屏', '通道无画面', 'no picture', 'blank screen'], title_zh: '通道无画面排查', title_en: 'No picture on a channel', linkKeys: ['noPicture', 'recMode'] },
+  { id: 'storage', keys: ['不识别sd卡', '不识别硬盘', 'sd卡', '硬盘', '存储卡', 'sd card', 'hard disk'], title_zh: 'SD 卡 / 硬盘识别与录像存储', title_en: 'SD card / hard disk recognition', linkKeys: ['sdHdd', 'recMode'] },
+  { id: 'gps-no-fix', keys: ['gps不定位', 'gps天线', 'gps antenna', 'no gps'], title_zh: 'GPS 不定位排查', title_en: 'GPS not locating', linkKeys: ['gpsFix'] },
+  { id: 'standby', keys: ['低功耗', '待机', '唤醒', 'standby', 'wake-up', 'low power'], title_zh: '低功耗待机唤醒配置', title_en: 'Low-power standby wake-up', linkKeys: ['standby'] },
+  { id: 'server-port', keys: ['服务器端口', '端口配置', 'server port', 'port'], title_zh: '服务端端口配置', title_en: 'Server port configuration', linkKeys: ['port'] },
+  { id: 'platform-register', keys: ['平台注册', '注册平台', '无法注册', 'platform registration'], title_zh: '平台注册配置', title_en: 'Platform registration', linkKeys: ['register', 'port'] },
+  { id: 'adas-auth', keys: ['adas', 'dsm', 'bsd', '主动安全', '授权'], title_zh: 'ADAS / DSM / BSD 授权与安装', title_en: 'ADAS / DSM / BSD authorization', linkKeys: ['adas'] },
+  { id: 'network-4g', keys: ['4g', '5g', 'sim卡', 'apn', '网络配置'], title_zh: '4G / 5G 网络配置', title_en: '4G / 5G network configuration', linkKeys: ['net4g'] },
+  { id: 'time-sync', keys: ['校时', '时区', '时间不对', 'time zone', 'automatic time'], title_zh: '时间、时区与自动校时', title_en: 'Time, time zone and auto sync', linkKeys: ['time'] }
+];
+for (const e of QA_EXTRA) {
+  const links = e.linkKeys.map(qaLink).filter(Boolean);
+  if (!links.length) continue;
+  aiQuickItems.push({
+    id: e.id, keys: e.keys, title_zh: e.title_zh, title_en: e.title_en,
+    steps_zh: [], steps_en: [], links
+  });
+}
+writeFile('ai/quick-answers.json', JSON.stringify({ version: 1, items: aiQuickItems }));
+console.log(`   AI 快速答案: ${aiQuickItems.length} 条 -> dist/ai/quick-answers.json`);
 
 // 扩展搜索索引：实战指南 / 场景模板 / 软件下载（不在 4 个文档索引内的板块，带 path 直接定位）
 const extraItems = [];
